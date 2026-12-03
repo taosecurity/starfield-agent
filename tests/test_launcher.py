@@ -89,6 +89,17 @@ class StubTests(LauncherCase):
         self.assertEqual(replies[3]["result"], {})
         self.assertIn("help-only stub", err)
 
+    def test_help_names_only_places_the_launcher_reads(self):
+        # The launcher never reads papyrus_ref from a project's settings file, so the help must not offer it
+        # (Round 4 review A9).
+        _, out, _ = self.run_launcher([CALL], self.env())
+        text = json.loads(out[0])["result"]["content"][0]["text"]
+        self.assertNotIn("in the project's .claude/starfield-agent.json", text)
+        self.assertIn("in your own starfield-agent.json", text)
+        self.assertIn("%APPDATA%\\starfield-agent\\", text)
+        self.assertIn("~/.config/starfield-agent/", text)
+        self.assertIn("can't set it", text)
+
     def test_unknown_version_gets_newest(self):
         init = json.loads(json.dumps(INIT))
         init["params"]["protocolVersion"] = "1999-01-01"

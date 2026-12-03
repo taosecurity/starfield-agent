@@ -1,4 +1,4 @@
-# AGENTS.md: starfield-agent 0.2.1
+# AGENTS.md: starfield-agent 0.2.2
 
 Instructions for an AI assistant that installs or uses this plugin. Plain numbered steps; every command here has been run once.
 
@@ -38,7 +38,7 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 ## 5. Common tasks
 
 1. First use: run the `setup` skill (`/starfield-agent:setup`). It finds the game, saves and mod manager, shows them to the user, and with the user's OK writes the settings file (section 6).
-2. Name the sf-papyrus-ref folder for the MCP server: set the plugin option `papyrus_ref`, `papyrus_ref` in the settings file, or the environment variable `SF_PAPYRUS_REF`, to the folder holding `sf_papyrus_ref.py`. To set the option without a dialog, pipe JSON into `claude plugin configure starfield-agent@starfield-agent --values-stdin`, for example `{"papyrus_ref": "C:\\Tools\\sf-papyrus-ref-0.1.0"}` (it prints `Configuration saved.`); `claude plugin configure starfield-agent@starfield-agent` alone shows which options are set. Restart Claude Code afterward. Then check the folder:
+2. Name the sf-papyrus-ref folder for the MCP server: set the plugin option `papyrus_ref`, `papyrus_ref` in the user's settings file (a project's `.claude/starfield-agent.json` can't set it), or the environment variable `SF_PAPYRUS_REF`, to the folder holding `sf_papyrus_ref.py`. To set the option without a dialog, pipe JSON into `claude plugin configure starfield-agent@starfield-agent --values-stdin`, for example `{"papyrus_ref": "C:\\Tools\\sf-papyrus-ref-0.1.0"}` (it prints `Configuration saved.`); `claude plugin configure starfield-agent@starfield-agent` alone shows which options are set. Restart Claude Code afterward. Then check the folder:
 
        python -I mcp/papyrus_ref_launcher.py --find
 

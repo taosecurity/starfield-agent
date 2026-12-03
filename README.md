@@ -195,8 +195,8 @@ covers the real one. With Vortex, you drop the finished zip onto Vortex yourself
 
 ## The Papyrus lookup server
 
-Download [sf-papyrus-ref](https://github.com/taosecurity/sf-papyrus-ref/releases), unzip it, and put its folder in the
-settings file (`papyrus_ref`) or in the `SF_PAPYRUS_REF` environment variable. Restart Claude Code; `/mcp` then lists
+Download [sf-papyrus-ref](https://github.com/taosecurity/sf-papyrus-ref/releases), unzip it, and put its folder in your own
+settings file (`papyrus_ref`; a project's settings file can't set it), the plugin option or in the `SF_PAPYRUS_REF` environment variable. Restart Claude Code; `/mcp` then lists
 `papyrus-ref` with four tools such as `papyrus_lookup`.
 
 Without sf-papyrus-ref, the server still starts but offers one tool, `papyrus_setup_help`, which tells the assistant

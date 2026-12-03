@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.2 (not yet released)
+
+### Fixed
+
+- When sf-papyrus-ref is missing, the `papyrus_setup_help` tool told you that you could name its folder in the project's `.claude/starfield-agent.json`. The launcher never reads `papyrus_ref` there (a project must not choose a program the plugin runs), so following that advice left the Papyrus tools missing after the restart. The help now names only the places the launcher reads, in the order it reads them, and says that a project's file can't set it. The README and AGENTS.md say the same.
+
+### Example
+
+This is the help the tool returns now, when sf-papyrus-ref is nowhere to be found:
+
+    2. Name that folder in one of these places (the first one found wins):
+       - the SF_PAPYRUS_REF environment variable;
+       - the plugin's 'sf-papyrus-ref folder' option (/plugin, then starfield-agent, then configure);
+       - "papyrus_ref" in your own starfield-agent.json (%APPDATA%\starfield-agent\ on Windows, ~/.config/starfield-agent/ elsewhere; the setup skill writes it). A project's .claude/starfield-agent.json can't set it.
+       Or put the folder on PATH.
+
 ## 0.2.1 (2026-11-23)
 
 ### What's new

@@ -266,3 +266,7 @@ When the wrap-up is done, rename everything in one pass:
 ## 0.2.1 released
 
 0.2.1 released on 2026-11-23: main pushed (f794a96), annotated tag v0.2.1 pushed, GitHub release v0.2.1 is Latest. release_check.py: 2 of 4 passed; the two FAILs are expected (the repo has no CI workflow, and the release has no assets, as 0.2.0 has none).
+
+## 0.2.2 (Round 4)
+
+- 2026-12-03, relay step 1 (A9 fix): the papyrus_setup_help text and the launcher docstring no longer offer the project's `.claude/starfield-agent.json` for `papyrus_ref` (the launcher ignores it there); they name the environment variable, the plugin option and the user's own file, in the order the launcher reads them. New test `test_help_names_only_places_the_launcher_reads` failed on 0.2.1 and passes now. README and AGENTS.md lines clarified, versions bumped to 0.2.2, CHANGELOG 0.2.2 (undated) with an Example. selftest RESULT: OK (117 tests); readme-check exit 0 (one expected warning until the v0.2.2 tag exists). Leftover seen, not fixed (fix only): DESIGN.md says `tests/test_launcher.py` has 12 tests; it has 16.

@@ -150,7 +150,7 @@ Settled in step 3 (`hooks/guard_game_code.py`, 24 tests in `tests/test_guard_gam
 }
 ```
 
-1. The launcher finds the tool from the `papyrus_ref` setting (section 6), then the `SF_PAPYRUS_REF` environment variable (the folder), then `sf_papyrus_ref.py` on `PATH`.
+1. The launcher finds the tool from the `papyrus_ref` setting (section 6: the `SF_PAPYRUS_REF` environment variable first, then the plugin option, then the user's own file), then `sf_papyrus_ref.py` on `PATH`.
 2. Found: it runs `python -I <folder>/sf_papyrus_ref.py mcp --quiet` (the command in the tool's `AGENTS.md`) and passes stdin and stdout through. The four read-only tools appear as `mcp__plugin_starfield-agent_papyrus-ref__papyrus_lookup` and so on.
 3. Not found: it serves a minimal MCP server with one tool, `papyrus_setup_help`, which returns the download link and the setting to fill. That way a modder without the tool sees no failed server at every start, and the agent learns how to fix it.
 4. The launcher makes no network connections.
@@ -160,7 +160,7 @@ As built (step 5 of the relay, 2026-11-20):
 - The launcher reads the `papyrus_ref` setting through `hooks/sfmod_config.py`'s `load_settings`, so it uses the same order as the hooks: `SF_PAPYRUS_REF`, the plugin option `CLAUDE_PLUGIN_OPTION_PAPYRUS_REF`, then the user file (the project file is not trusted for this key; section 6). A `--papyrus-ref <folder>` argument comes first, and PATH (`sf_papyrus_ref.py`, then the `sf-papyrus-ref` command) comes last. Empty values and unsubstituted `${...}` placeholders are ignored.
 - The clean install test (relay step 7, 2026-11-20, Claude Code 2.1.330) showed that Claude Code does not export `CLAUDE_PLUGIN_OPTION_PAPYRUS_REF` to MCP server processes on its own: with the option set, the launcher still served the help-only stub. So `.mcp.json` passes it explicitly, as `"env": {"CLAUDE_PLUGIN_OPTION_PAPYRUS_REF": "${user_config.papyrus_ref}"}`. Tested both ways: with the option set, the real server's four tools appear; with it unset, the server is not skipped and the stub still appears (the launcher ignores the empty or unsubstituted value). Details in `NOTES.md`.
 - `--find` prints what the launcher would start and exits (0 found, 1 not found); `--log <file>` copies its messages, which otherwise go to stderr, to a file.
-- `tests/test_launcher.py` (12 tests): the stub's replies, bad lines and unknown methods, each way of finding the tool with a fake echoing `sf_papyrus_ref.py`, the exit code passed back, and one real run against an installed sf-papyrus-ref (set `SFMOD_TEST_PAPYRUS_REF` or `SF_PAPYRUS_REF`; skipped otherwise).
+- `tests/test_launcher.py` (16 tests): the stub's replies, bad lines and unknown methods, each way of finding the tool with a fake echoing `sf_papyrus_ref.py`, the exit code passed back, and one real run against an installed sf-papyrus-ref (set `SFMOD_TEST_PAPYRUS_REF` or `SF_PAPYRUS_REF`; skipped otherwise).
 
 Future idea, out of scope for 0.1.0 (confirmed at step 5): `sf-plugin-mcp`, a read-only MCP server built on our own plugin readers that answers "what is this FormID", "what points at it" and "who wins it in this load order" with gate-grade data.
 

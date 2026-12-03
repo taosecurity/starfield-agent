@@ -20,16 +20,21 @@ read before you ask, and keep your own private notes and saves out of the projec
 
 ## What it reads
 
-- the settings files, in this order: the environment variables `SFMOD_GAME_DIR`, `SFMOD_SAVES_DIR`,
-  `SFMOD_EXTRA_GUARDED` and `SF_PAPYRUS_REF`; the plugin options; the project's `.claude\starfield-agent.json`; and
-  your `%APPDATA%\starfield-agent\starfield-agent.json` (on Linux and macOS
-  `~/.config/starfield-agent/starfield-agent.json`);
-- for each command or file edit the assistant is about to make, the hooks read the command text and the file paths,
-  to see whether it touches a guarded folder (the game's `Data` folder, the saves folder, `Plugins.txt`,
-  `ContentCatalog.txt` and any folder you add);
-- before a `git add`, `git commit`, `git push`, `gh release` or `gh gist create`, the game-code guard lists the files
-  that command would carry and reads the first 4,096 bytes of each, to see whether it holds Bethesda's files or
+- The hooks and the Papyrus lookup server read the settings in this order. First come the environment variables
+  `SFMOD_GAME_DIR`, `SFMOD_SAVES_DIR`, `SFMOD_EXTRA_GUARDED` and `SF_PAPYRUS_REF`, then the plugin options (which
+  Claude Code passes as `CLAUDE_PLUGIN_OPTION_...` variables). Next come the project's `.claude\starfield-agent.json`
+  (the project is the folder in `CLAUDE_PROJECT_DIR`, else the current folder) and your own
+  `%APPDATA%\starfield-agent\starfield-agent.json` (on Linux and macOS
+  `~/.config/starfield-agent/starfield-agent.json`). Last come the files from before 0.2.0, when the plugin was
+  called starfield-modding: the project's `.claude\starfield-modding.json` and your own `starfield-modding.json`
+  next to the new file. The variable `SFMOD_USER_CONFIG`, when set, names one file that replaces both of your own.
+- For each command or file edit the assistant is about to make, the hooks read the command text and the file paths.
+  They check whether it touches a guarded folder: the game's `Data` folder, the saves folder, `Plugins.txt`,
+  `ContentCatalog.txt` and any folder you add.
+- Before a `git add`, `git commit`, `git push`, `gh release` or `gh gist create`, the game-code guard lists the files
+  that command would carry. It reads the first 4,096 bytes of each, to see whether it holds Bethesda's files or
   script code.
+- The hooks read the variable `SFMOD_HOOK_LOG` to learn whether to write their troubleshooting log (see below).
 
 ## What it writes
 
@@ -45,7 +50,9 @@ What those tools write is covered by their own PRIVACY.md files.
 
 The game-code guard runs `git` on the repository of the command it checks, and, when it is installed, `sf-papyrus-ref`
 to ask whether a script name is one of the official scripts. The Papyrus lookup server (`papyrus-ref`) starts
-`sf-papyrus-ref` from the folder you set in the `papyrus_ref` option. Both run on your computer, and neither
+`sf-papyrus-ref` from the first folder named in the `SF_PAPYRUS_REF` environment variable, the plugin's
+`sf-papyrus-ref folder` option or `papyrus_ref` in your own settings file. If none is set, it starts the
+`sf_papyrus_ref.py` or `sf-papyrus-ref` it finds on `PATH`. A project's settings file can't name this program. Both run on your computer, and neither
 connects to the network.
 
 ## Personal data

@@ -1,7 +1,7 @@
 # starfield-agent
 
 starfield-agent is a Claude Code plugin that teaches your AI assistant how to make Starfield mods the careful way.
-It adds twelve skills (start, build, rebuild, evaluate, test and release a mod), two guard hooks that keep the
+It adds fourteen skills (start, build, rebuild, evaluate, test and release a mod, and check a load order or build a conflict patch), two guard hooks that keep the
 assistant out of your game's `Data` and saves folders and keep Bethesda's files out of your commits, and a Papyrus
 lookup server, all built on free public modding tools.
 
@@ -76,6 +76,8 @@ RESULT: OK
 | `log-review` | After a test session. Reads the logs and drafts a result per mod. |
 | `release-check` | Before an upload to Nexus Mods or Bethesda Creations. You do the upload yourself. |
 | `patch-day` | After a game update. Checks SFSE plugins, your mods and your load order. |
+| `load-order` | You want to check, sort or improve a load order. Runs sf-load-order and says what to fix first; you apply any change. |
+| `conflict-patch` | You want to know which mods change the same records, or to build or check a conflict patch with sf-mod-check. |
 | `logging-rules` | Writing or reviewing Papyrus. `Debug.Trace` lines, a debug option and README logging text. |
 | `game-code-rules` | Before any commit, release or post that carries code. What may and may never be shared. |
 | `wrap-up` | End of a session. Updates `NOTES.md` and commits finished work. |
@@ -110,7 +112,7 @@ claude plugin marketplace add taosecurity/starfield-agent
 claude plugin install starfield-agent@starfield-agent
 ```
 
-To see what it added, run `claude plugin details starfield-agent@starfield-agent` (it lists the twelve skills,
+To see what it added, run `claude plugin details starfield-agent@starfield-agent` (it lists the fourteen skills,
 the hooks and the MCP server). Restart Claude Code, then run `/starfield-agent:setup`. If Python is missing, the guard hooks refuse every call they
 cover, on purpose, so install Python first.
 
@@ -228,11 +230,22 @@ C:\Python313\python.exe -I C:\Tools\sf-papyrus-ref-0.1.0\sf_papyrus_ref.py mcp -
 - **Check the plugin itself:** `python -I selftest.py` in the plugin folder runs all tests and
   `claude plugin validate .`; add `--verbose` for each test's name, or `--no-claude` on a machine without Claude Code.
 
-Limits: a shell guard reads the command's text. It follows `cd` and `Set-Location`, resolves relative paths and
+A shell guard reads the command's text. It follows `cd` and `Set-Location`, resolves relative paths and
 wildcards, and refuses commands that name a guarded folder and run code inside the command (PowerShell `{ }` blocks,
-`(...)` expressions and `.Method()` calls). A path built while the command runs (a variable set in one part and used
-in the next, or a script file the command runs) still isn't seen. Edits through the file tools have no such gap. When
+`(...)` expressions and `.Method()` calls). Edits through the file tools have no such gap. When
 the game-code guard can't list the files a `git` command would send, it asks you instead of letting it through.
+A hook call the guards can't read (empty, no tool name, no command or path) is refused, never let through.
+
+## Known limits
+
+- The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, a script file the command runs) can get past it.
+- In Bash, a command that names a game or saves folder and has an output option with a backslash before a space is refused: put the path in quotes.
+- A stacked short flag that ends in `o` with the path attached (`-qo<path>`) isn't read as an output option; no public tool is known to take one.
+- The guard reads any shortening of a long option the way Python's argparse does, so `--d` counts as `--dest` and a few read-only commands with a short option are refused.
+- `git push` doesn't re-check commits that are already on another remote of the same repo; the commit check checked them when they were made.
+- On a push, the decompiled-code check reads the newest version of each text file in the pushed commits, not every older version; the commit check read each one when it was committed.
+- A new file written through a junction, a symbolic link or an 8.3 short name that leads into a guarded folder isn't recognized as guarded; an existing file is.
+- The skills name the commands for the common case. For a tool's other options, read that tool's own `AGENTS.md`.
 
 ## Privacy
 

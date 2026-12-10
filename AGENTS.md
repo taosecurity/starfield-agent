@@ -1,11 +1,11 @@
-# AGENTS.md: starfield-agent 0.2.2
+# AGENTS.md: starfield-agent 0.3.0
 
 Instructions for an AI assistant that installs or uses this plugin. Plain numbered steps; every command here has been run once.
 
 ## 1. What it is and when to use it
 
 1. starfield-agent is a Claude Code plugin (and its own plugin marketplace) for Starfield mod authors.
-2. It adds twelve skills: `setup`, `new-mod`, `build-mod`, `rebuild-mod`, `evaluate-mod`, `test-plan`, `log-review`, `release-check`, `patch-day`, `logging-rules`, `game-code-rules` and `wrap-up`. They are called as `/starfield-agent:<skill>`, and Claude Code also loads them when a task matches.
+2. It adds fourteen skills: `setup`, `new-mod`, `build-mod`, `rebuild-mod`, `evaluate-mod`, `test-plan`, `log-review`, `release-check`, `patch-day`, `load-order`, `conflict-patch`, `logging-rules`, `game-code-rules` and `wrap-up`. They are called as `/starfield-agent:<skill>`, and Claude Code also loads them when a task matches.
 3. It adds two PreToolUse hooks (`claude plugin details` counts hook events, so it shows them as `Hooks (1)  PreToolUse`): `guard_game.py` (refuses changes to the game's `Data` folder, the saves folder, `Plugins.txt` and `ContentCatalog.txt`) and `guard_game_code.py` (refuses `git add|commit|push`, `gh release create|upload` and `gh gist create` that would carry Bethesda's files or code).
 4. It registers one MCP server, `papyrus-ref`, which runs sf-papyrus-ref when it is installed and a help-only stub when it is not.
 5. Use it when the user makes, rebuilds, evaluates, tests or releases Starfield mods with Claude Code. Don't use it for other games.
@@ -32,7 +32,7 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 ## 4. Prove the install
 
 1. Run `claude plugin list`. The output lists `starfield-agent@starfield-agent` with `Status: ✔ enabled`. (`claude plugin install` also says when the three optional options are not set yet; that is normal.)
-2. List what the plugin adds: `claude plugin details starfield-agent@starfield-agent`. It prints `Skills (12)` with the twelve names from section 1, `Hooks (1)  PreToolUse` and `MCP servers (1)  papyrus-ref` (exit 0). Without Claude Code, the skills are the folders under `skills/`, one `SKILL.md` each.
+2. List what the plugin adds: `claude plugin details starfield-agent@starfield-agent`. It prints `Skills (14)` with the fourteen names from section 1, `Hooks (1)  PreToolUse` and `MCP servers (1)  papyrus-ref` (exit 0). Without Claude Code, the skills are the folders under `skills/`, one `SKILL.md` each.
 3. In the plugin folder (or a clone), run `python -I selftest.py`. The last line is `RESULT: OK` (exit 0). It ends with `claude plugin validate .`, which reads only the plugin folder, so `CLAUDE_CONFIG_DIR` makes no difference to it. Its `ICON_MISSING` warning concerns only a listing in Anthropic's plugin directory and is not a failure. On a machine without Claude Code on PATH, use `python -I selftest.py --no-claude`.
 
 ## 5. Common tasks
@@ -71,5 +71,6 @@ Instructions for an AI assistant that installs or uses this plugin. Plain number
 1. The plugin never changes the game's files, saves or load order, never uploads anything, and makes no network connections of its own. Uploads to Nexus Mods and Bethesda Creations are for the user.
 2. The shell guard reads the command's text, so a path built at run time (a variable set in one part and used in the next, a script file the command runs) isn't seen. The file-tool check has no such gap.
 3. The game-code guard checks official script names only when sf-papyrus-ref is installed; without it, it checks `.psc` files under `Scripts/Source/Base` and says the check was weaker. The decompiler test is a guess, so it asks instead of refusing.
-4. The skills name the commands for the common case. For a tool's other options, read that tool's own `AGENTS.md`.
-5. Don't disable the hooks to get a task done. If a hook refuses something it should allow, tell the user and suggest an issue at https://github.com/taosecurity/starfield-agent/issues.
+4. Other known limits (README, "Known limits"): Bash output paths with a backslash before a space are refused (quote them); `-qo<path>` isn't read as an output option; long options are read as argparse shortens them; a push doesn't re-check commits already on another remote; a new file written through a junction, link or 8.3 name into a guarded folder isn't recognized.
+5. The skills name the commands for the common case. For a tool's other options, read that tool's own `AGENTS.md`.
+6. Don't disable the hooks to get a task done. If a hook refuses something it should allow, tell the user and suggest an issue at https://github.com/taosecurity/starfield-agent/issues.

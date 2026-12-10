@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+### What's new
+
+- Two new skills: `load-order` (check, sort and improve a load order with sf-load-order) and `conflict-patch` (find which mods change the same records and build or check a conflict patch with sf-mod-check).
+- The skills now teach the commands released up to this version: sf-mod-check 0.31.0, sf-mod-build 0.8.0 and BuildKit 0.7.0, sf-save-reader 0.2.0, sf-log-collector 2.2.0, sf-test-plan 0.5.1, sf-load-order 0.4.2, sf-save-health 0.7.5, papyrus-log-check 0.5.1, sf-cut-check 0.2.2, sf-papyrus-ref 0.2.5 and sf-patch-day 0.5.4. The guard lets their reading commands read the game's folders.
+- Continuous tests run on Windows and Ubuntu, and a release job builds the release zip with its checksum from the tagged files.
+- The README has a "Known limits" section.
+
+### Fixed
+
+- A guard now blocks a hook call it can't read (empty input, no or unknown tool name, no command or path) instead of letting it through.
+- The shell guards check a command as the shell will read it (Bash and PowerShell), which closes four ways to write into a guarded folder with a backslash or an escaped option.
+- The guard's refusal text escapes control characters and cuts very long names.
+- The launcher's `--log` refuses to write into a mod, archive, script, folder, link or stream name.
+- When a `git add` can't be listed, the game-code guard now asks instead of allowing it.
+
+### Example
+
+A made-up mod folder `C:\Mods\Example` and a guarded game folder:
+
+    rm C:/Games/Starfield/Dat\a/Example.esp
+
+In Bash the backslash vanishes, so this deletes a file in `Data`. 0.2.2 let it through; 0.3.0 refuses it.
+
 ## 0.2.2 (2026-12-03)
 
 ### Fixed

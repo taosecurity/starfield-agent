@@ -552,6 +552,11 @@ class ShellView(unittest.TestCase):
         self.assertEqual(self.view("ls a\\\\b", "Bash"), "ls a\\\\b")
         self.assertEqual(self.view("echo \\$x \\; \\\"", "Bash"), "echo \\$x \\; \\\"")
 
+    def test_bash_escaped_quote_does_not_close_double_quotes(self):
+        # Code review round 4: \" inside "..." is part of the quoted text in Bash.
+        self.assertEqual(self.view('echo "x\\"" ; rm Dat\\a', "Bash"), 'echo "x\\"" ; rm Data')
+        self.assertEqual(self.view('echo "a\\\\" Dat\\a', "Bash"), 'echo "a\\\\" Data')
+
     def test_bash_quoted_text_unchanged(self):
         self.assertEqual(self.view("ls 'Dat\\a' \"Dat\\a\"", "Bash"), "ls 'Dat\\a' \"Dat\\a\"")
 
@@ -639,6 +644,35 @@ class Release030ReviewRound2(GuardCase):
         self.refused("Bash", self.bash(f'sf-mod-check triage --ou "" "{folder}/Mod.esm"'))
         self.refused("Bash", self.bash(f'sf-mod-check triage --lo work.log "{folder}/Mod.esm"'))
         self.allowed("Bash", self.bash(f'sf-mod-check triage --lo work.log "{folder}/Mod.esm" --ou work/triage'))
+
+
+class Release030ReviewRound4(GuardCase):
+    """0.3.0 code review round 4: each case failed on 08295ca."""
+
+    XBOX = "D:/XboxGames/Starfield/Content"
+
+    def test_escaped_quote_inside_double_quotes_keeps_the_shell_view(self):
+        # Bash reads \" inside "..." as a quote character, not the closing quote, so the escaped Data name after it
+        # is still decoded and caught.
+        self.refused("Bash", self.bash(f'echo "x\\"" ; rm {self.XBOX}/Dat\\a/x.esm'))
+        self.refused("Bash", self.bash(
+            'echo "x\\"" ; cp mod.esm /c/Program\\ Files\\ \\(x86\\)/Steam/stea\\mapps/common/Starfield/Data/'))
+        self.allowed("Bash", self.bash('echo "a \\"b\\" c"'))
+
+    @unittest.skipUnless(os.name == "nt", "Git Bash /c/ paths are a Windows form")
+    def test_triage_of_data_folder_written_the_git_bash_way_allowed(self):
+        data = os.path.join(self.tmp.name, "steamapps", "common", "Starfield", "Data")
+        os.makedirs(data)
+        open(os.path.join(data, "Starfield.esm"), "w").close()
+        fwd = data.replace("\\", "/")
+        bash_form = "/" + fwd[0].lower() + fwd[2:]
+        self.allowed("Bash", self.bash(f'sf-mod-check triage "{fwd}"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check triage "{bash_form}"'))
+
+    def test_long_command_refusal_keeps_its_reason(self):
+        files = " ".join(f"file{i:03d}-with-a-long-name.esm" for i in range(80))
+        err = self.refused("Bash", self.bash(f"cp {files} {self.XBOX}/Data/"))
+        self.assertIn("may only read them", err)
 
 
 class SettingsReadProblem(unittest.TestCase):

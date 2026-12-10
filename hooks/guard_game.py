@@ -242,7 +242,9 @@ def beside_input_reason(name, mode, args, cwd, roots):
     if not target:
         return None
     normalized = cfg.norm_path(target, cwd)
-    folder = normalized if os.path.isdir(target if os.path.isabs(target) else os.path.join(cwd or "", target)) \
+    # normalized turns a Git Bash /c/... path into c:/... (Windows); the raw target covers case-sensitive systems
+    raw = target if os.path.isabs(target) else os.path.join(cwd or "", target)
+    folder = normalized if os.path.isdir(raw) or os.path.isdir(normalized) \
         else normalized.rsplit("/", 1)[0] if "/" in normalized else ""
     reason = cfg.guarded_reason(normalized, roots) or (cfg.guarded_reason(folder, roots) if folder else None)
     if not reason:
@@ -271,6 +273,10 @@ def shell_view(command, tool):
             i = uni.end()
             continue
         if quote:
+            if esc == "\\" and quote == '"' and c == "\\" and command[i + 1:i + 2] in ('"', "\\", "$", "`"):
+                out.append(command[i:i + 2])   # Bash: \" \\ \$ \` inside "..." are escapes, not the closing quote
+                i += 2
+                continue
             out.append(c)
             if c == quote:
                 quote = None
@@ -479,14 +485,14 @@ def _check_shell_once(command, cwd, roots):
     for part, here, _ in walked:
         why = part_is_read_only(part, here, roots)
         if why:
-            refuse(f"refused a command that names {where}: in the part `{part}`, {why}. "
+            refuse(f"refused a command that names {where}: in the part `{cfg.one_line(part, 300)}`, {why}. "
                    "Commands that name these folders may only read them.")
     # Inside a guarded folder, a tool's default output lands there too, so only the plain commands pass,
     # whether or not the command also names a guarded path.
     for part, _, reason in walked:
         name, _ = program_and_args(words(part))
         if reason and name not in READ_ONLY_PLAIN and name not in CD_COMMANDS:
-            refuse(f"refused `{part}`: the working folder is in {reason}, and the tool's default output "
+            refuse(f"refused `{cfg.one_line(part, 300)}`: the working folder is in {reason}, and the tool's default output "
                    "would land there. Run it from your project folder instead.")
 
 

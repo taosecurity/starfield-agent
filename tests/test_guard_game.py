@@ -548,9 +548,11 @@ class ShellView(unittest.TestCase):
     def test_bash_line_continuation_removed(self):
         self.assertEqual(self.view("ls a\\\nb", "Bash"), "ls ab")
 
-    def test_bash_double_backslash_and_other_escapes_kept(self):
-        self.assertEqual(self.view("ls a\\\\b", "Bash"), "ls a\\\\b")
-        self.assertEqual(self.view("echo \\$x \\; \\\"", "Bash"), "echo \\$x \\; \\\"")
+    def test_bash_double_backslash_and_other_escapes_become_literal(self):
+        # Code review round 7: an escaped character is literal text, so the view quotes it.
+        self.assertEqual(self.view("ls a\\\\b", "Bash"), "ls a\\b")
+        self.assertEqual(self.view("echo \\$x \\; \\\" \\'", "Bash"), "echo '$'x ';' '\"' \"'\"")
+        self.assertEqual(self.view("ls Games\\ \\(SSD\\)", "Bash"), "ls Games\" \"'('SSD')'")
 
     def test_bash_escaped_quote_does_not_close_double_quotes(self):
         # Code review round 4: \" inside "..." is part of the quoted text in Bash.
@@ -570,7 +572,8 @@ class ShellView(unittest.TestCase):
         self.assertEqual(self.view("rm a`\\b", "PowerShell"), "rm a\\b")
         self.assertEqual(self.view("rm a`\nb", "PowerShell"), "rm ab")
         self.assertEqual(self.view("rm 'Dat`a'", "PowerShell"), "rm 'Dat`a'")
-        self.assertEqual(self.view("rm a`\"b", "PowerShell"), "rm a`\"b")
+        self.assertEqual(self.view("rm a`\"b", "PowerShell"), "rm a'\"'b")
+        self.assertEqual(self.view("rm Games` `(SSD`)", "PowerShell"), "rm Games\" \"'('SSD')'")
 
     def test_powershell_unicode_escape_decoded(self):
         # Code review round 3: PowerShell reads `u{44} as "D", bare and inside "...", not inside '...'.
@@ -716,6 +719,23 @@ class Release030ReviewRound6(GuardCase):
         import guard_game
         self.assertEqual(guard_game.shell_view('ls "Da\\\nta"', "Bash"), 'ls "Data"')
         self.assertEqual(guard_game.shell_view("ls 'Da\\\nta'", "Bash"), "ls 'Da\\\nta'")
+
+
+class Release030ReviewRound7(GuardCase):
+    """0.3.0 code review round 7: an escaped ( ) in a game_dir name was allowed by cc9b2b5."""
+
+    def test_escaped_parentheses_in_a_game_dir_refused(self):
+        game = os.path.join(self.tmp.name, "Games (SSD)", "Starfield")
+        os.makedirs(os.path.join(game, "Data"))
+        with open(self.user_config, "w", encoding="utf-8") as f:
+            json.dump({"game_dir": game}, f)
+        fwd = game.replace("\\", "/")
+        bash_form = fwd.replace(" ", "\\ ").replace("(", "\\(").replace(")", "\\)")
+        ps_form = fwd.replace(" ", "` ").replace("(", "`(").replace(")", "`)")
+        self.refused("Bash", self.bash(f"rm {bash_form}/Data/Mod.esm"))
+        self.refused("PowerShell", self.bash(f"Remove-Item {ps_form}/Data/Mod.esm"))
+        self.allowed("Bash", self.bash(f"ls {bash_form}/Data"))
+        self.allowed("PowerShell", self.bash(f"Get-ChildItem {ps_form}/Data"))
 
 
 class SettingsReadProblem(unittest.TestCase):

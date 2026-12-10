@@ -260,7 +260,10 @@ def beside_input_reason(name, mode, args, cwd, roots):
     if not reason:
         return None
     # In a game Data folder that holds Starfield.esm, sf-mod-check moves the report to the working folder itself.
-    if "Data folder" in reason and folder and os.path.exists(os.path.join(folder, "Starfield.esm")):
+    # normalized is lower-cased, so on a case-sensitive file system only the raw folder finds Starfield.esm.
+    raw_folder = raw if os.path.isdir(raw) else os.path.dirname(raw)
+    if "Data folder" in reason and folder and any(
+            os.path.exists(os.path.join(f, "Starfield.esm")) for f in (raw_folder, folder) if f):
         return None
     return (f"`sf-mod-check triage` writes its report beside its input, which is in {reason}; add --out <a folder "
             "outside the guarded folders>")
@@ -272,7 +275,7 @@ def shell_view(command, tool):
     esc = "\\" if tool == "Bash" else "`" if tool == "PowerShell" else ""
     if not esc:
         return command
-    plain = "-._:/" + ("\\" if esc == "`" else "")
+    plain = "-._:/\\"   # Bash's \\ is one backslash too (left bare: a quoted one would look like an escaped quote)
     out, i, n, quote = [], 0, len(command), None
     while i < n:
         c = command[i]
@@ -317,8 +320,8 @@ def shell_view(command, tool):
                 out.append(nxt)
             elif nxt == " ":   # Bash's \ and PowerShell's ` before a space both keep the word whole
                 out.append('" "')
-            else:
-                out.append(c + nxt)
+            else:   # any other escaped character is literal text: quote it so later parsing keeps it in the word
+                out.append("\"'\"" if nxt == "'" else "'" + nxt + "'")
             i += 1
         else:
             out.append(c)

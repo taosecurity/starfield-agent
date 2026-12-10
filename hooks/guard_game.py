@@ -134,6 +134,7 @@ def split_command(command):
 
 
 HARMLESS_REDIRECT = re.compile(r"(\d?>&\d|\d?>>?\s*(/dev/null|\$null|nul)(?=$|[\s;&|)]))", re.I)
+PS_UNICODE_ESCAPE = re.compile(r"`u\{([0-9A-Fa-f]{1,6})\}")
 
 # Plain read-only commands that can still write a file through an option: the letters of a short-flag group that
 # write, and the long option (or a unique shortening of it, three or more characters) that writes.
@@ -263,6 +264,12 @@ def shell_view(command, tool):
     out, i, n, quote = [], 0, len(command), None
     while i < n:
         c = command[i]
+        # PowerShell turns `u{44} into "D", bare or inside "..." (not inside '...').
+        uni = PS_UNICODE_ESCAPE.match(command, i) if esc == "`" and c == "`" and quote != "'" else None
+        if uni and int(uni.group(1), 16) <= 0x10FFFF and not 0xD800 <= int(uni.group(1), 16) <= 0xDFFF:
+            out.append(chr(int(uni.group(1), 16)))
+            i = uni.end()
+            continue
         if quote:
             out.append(c)
             if c == quote:

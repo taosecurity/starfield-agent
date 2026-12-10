@@ -520,6 +520,9 @@ class Release030GuardRule(GuardCase):
         self.refused("Bash", self.bash(f"sf-mod-check check x.esm \\--out {self.XBOX}/Data/x.txt"))
         self.refused("Bash", self.bash(f"sf-mod-check check x.esm --lo\\g {self.XBOX}/Data/x.txt"))
         self.refused("PowerShell", self.bash(f"Remove-Item {self.XBOX}/Dat`a/x.esm"))
+        self.refused("PowerShell", self.bash(f'Remove-Item "{self.XBOX}/`u{{44}}ata/x.esm"'))
+        self.refused("PowerShell", self.bash(f"Remove-Item {self.XBOX}/`u{{44}}ata/x.esm"))
+        self.allowed("PowerShell", self.bash(f"Get-ChildItem {self.XBOX}/`u{{44}}ata"))
         self.allowed("Bash", self.bash(f"ls {self.XBOX}/Dat\\a"))
         self.allowed("Bash", self.bash("sf-mod-check check C:\\Mods\\x.esm --out C:\\Work\\r.txt"))
 
@@ -563,6 +566,15 @@ class ShellView(unittest.TestCase):
         self.assertEqual(self.view("rm a`\nb", "PowerShell"), "rm ab")
         self.assertEqual(self.view("rm 'Dat`a'", "PowerShell"), "rm 'Dat`a'")
         self.assertEqual(self.view("rm a`\"b", "PowerShell"), "rm a`\"b")
+
+    def test_powershell_unicode_escape_decoded(self):
+        # Code review round 3: PowerShell reads `u{44} as "D", bare and inside "...", not inside '...'.
+        self.assertEqual(self.view("rm `u{44}ata", "PowerShell"), "rm Data")
+        self.assertEqual(self.view('rm "x\\`u{0044}ata"', "PowerShell"), 'rm "x\\Data"')
+        self.assertEqual(self.view("rm 'x`u{44}ata'", "PowerShell"), "rm 'x`u{44}ata'")
+        self.assertEqual(self.view("rm `u{110000}", "PowerShell"), "rm u{110000}")
+        self.assertEqual(self.view("rm `u{D800}", "PowerShell"), "rm u{D800}")
+        self.assertEqual(self.view("rm Dat\\u{61}", "Bash"), "rm Datu{61}")
 
     def test_powershell_backslash_untouched_and_other_tools_unchanged(self):
         self.assertEqual(self.view("ls Dat\\a", "PowerShell"), "ls Dat\\a")

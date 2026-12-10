@@ -119,7 +119,7 @@ cover, on purpose, so install Python first.
 The skills call these free tools. None of them is needed to install the plugin; the `setup` skill tells you which
 ones are missing and how to get each one. Versions are the ones the skills were written against.
 
-- [sf-mod-check](https://github.com/taosecurity/sf-mod-check) 0.15.2: checks plugins, conflicts and release zips.
+- [sf-mod-check](https://github.com/taosecurity/sf-mod-check) 0.31.0: checks plugins, conflicts and release zips, and looks up records, text, cells and scenes.
 - [sf-mod-build](https://github.com/taosecurity/sf-mod-build) 0.4.1 and [BuildKit](https://github.com/taosecurity/BuildKit) 0.5.0: build a mod.
 - [sf-pex-tools](https://github.com/taosecurity/sf-pex-tools) 0.1.0: compares compiled scripts and reads archives.
 - [sf-load-order](https://github.com/taosecurity/sf-load-order) 0.2.2: checks a load order.

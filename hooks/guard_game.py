@@ -41,7 +41,10 @@ READ_ONLY_PLAIN = {
     "format-table": None, "format-list": None, "out-null": None, "out-string": None,
 }
 READ_ONLY_TOOLS = {
-    "sf-mod-check": {"check", "conflict", "triage", "release", "diff", "gap", "--version", "--help", "-h"},
+    # `edit`, `patch`, `ba2 extract` write files, so they are not listed; `patch check` and `ba2 find`/`ba2 list` only read
+    "sf-mod-check": {"check", "conflict", "triage", "release", "diff", "gap", "summary", "overrides", "find", "cell",
+                     "scenes", "lines", "text", "voice-lines", "voice-format", "patch check", "ba2 find", "ba2 list",
+                     "--version", "--help", "-h"},
     "sf-save-health": {"check", "solo", "--version", "--help", "-h"},
     # `sf-save-reader extract <save> <out.bin>` writes its second file, so it is not listed
     "sf-save-reader": {"dump", "walk", "records", "quests", "compare", "--version", "--help", "-h"},
@@ -301,8 +304,14 @@ def part_is_read_only(part, cwd, roots):
     if name in READ_ONLY_TOOLS:
         modes = READ_ONLY_TOOLS[name]
         first = next((a for a in args if not a.startswith("-") or a in ("--version", "--help", "-h")), "")
-        if modes is not None and first.lower() not in modes:
-            return f"`{(name + ' ' + first).strip()}` is not one of its read-only modes"
+        if modes is not None:
+            # two-word modes ("ba2 find") match the first two non-option words joined by a space
+            plain = [a.lower() for a in args if not a.startswith("-")]
+            two = " ".join(plain[:2])
+            if first.lower() not in modes and two not in modes:
+                return f"`{(name + ' ' + first).strip()}` is not one of its read-only modes"
+            if first.lower() not in modes:
+                first = two
         last_out = ""
         for idx, a in enumerate(args):
             key, inline = option_and_value(a)

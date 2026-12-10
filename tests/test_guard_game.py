@@ -364,6 +364,20 @@ class ReviewFixes(GuardCase):
         self.refused("Bash", self.bash(f'python -I ba2_extract.py extract "{STEAM_DATA}\\x.ba2"'))
         self.refused("Bash", self.bash(f'python -I pex_compare.py dump "{STEAM_DATA}\\x.pex" --out "{STEAM_DATA}\\y.txt"'))
 
+    def test_sf_mod_check_reading_commands(self):
+        """The reading commands added by sf-mod-check 0.31.0 may read the Data folder; none may write there."""
+        for cmd in ("summary", "overrides", "find", "cell", "scenes", "lines", "text", "voice-lines", "voice-format"):
+            self.allowed("Bash", self.bash(f'sf-mod-check {cmd} Made.esm --data "{STEAM_DATA}"'))
+            self.refused("Bash", self.bash(f'sf-mod-check {cmd} Made.esm --data "{STEAM_DATA}" --out "{STEAM_DATA}\\x"'))
+        for cmd in ("ba2 find", "ba2 list", "patch check"):
+            self.allowed("Bash", self.bash(f'sf-mod-check {cmd} "{STEAM_DATA}\\Made.esm"'))
+            self.refused("Bash", self.bash(f'sf-mod-check {cmd} "{STEAM_DATA}\\Made.esm" --out "{STEAM_DATA}\\x"'))
+        # writers stay refused when they touch a guarded path
+        self.refused("Bash", self.bash(f'sf-mod-check ba2 extract "{STEAM_DATA}\\Made.ba2" "*" --out "{STEAM_DATA}\\x"'))
+        self.refused("Bash", self.bash(f'sf-mod-check edit "{STEAM_DATA}\\Made.esm"'))
+        self.refused("Bash", self.bash(f'sf-mod-check patch --data "{STEAM_DATA}"'))
+        self.refused("Bash", self.bash(f'sf-mod-check ba2 "{STEAM_DATA}\\Made.ba2"'))
+
     def test_save_tools_never_write_into_saves(self):
         """sf-save-reader extract writes a file and sf-save-health solo --reports writes a folder: never into the saves."""
         self.env["SFMOD_SAVES_DIR"] = SAVES

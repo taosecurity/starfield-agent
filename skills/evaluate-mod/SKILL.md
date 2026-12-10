@@ -13,7 +13,7 @@ Read-only toward the mod and the game: nothing is installed, rebuilt or reported
 
 2. **Seen before?** Look in the user's projects for the mod's name: `NOTES.md` files, `originals\` folders, `PERMISSION.md`. If an older copy exists, this is an update (step 5); otherwise a first evaluation (steps 3 and 4).
 
-3. **First evaluation.** Run sf-mod-check 0.15.2's triage on the archive:
+3. **First evaluation.** Run sf-mod-check 0.31.0's triage on the archive:
 
    ```
    sf-mod-check triage "<download>.zip" --out "<work folder>\<ModName>\triage"
@@ -23,7 +23,8 @@ Read-only toward the mod and the game: nothing is installed, rebuilt or reported
 
 4. **Overlap with the user's setup.**
    - Load order: sf-load-order 0.2.2 on the user's order with the new mod in it (`sf-load-order.cmd`, or `--mo2 "<instance>"`, or `--vortex-loadorder "<exported file>"`) reports missing masters, known clashes, archive and loose-file overlap, and record conflicts.
-   - Record conflicts in detail: `sf-mod-check conflict` (or `--plugins "<Plugins.txt>"`).
+   - Record conflicts in detail: `sf-mod-check conflict` (or `--plugins "<Plugins.txt>"`). `sf-mod-check overrides` lists the records more than one mod changes (`--type DIAL,INFO` narrows it); `sf-mod-check find <EditorID>` shows who wins one record.
+   - A downloaded mod, before installing: `sf-mod-check summary "<download>.zip"` (what it adds and changes), `sf-mod-check text "<download>.zip"` (the player-facing text), `sf-mod-check cell <cell EditorID> --plugin "<download>.zip"` (what is in a cell) and `sf-mod-check voice-lines <plugin>` (its voiced lines). Archives (zip, 7z) work as input. These only read.
    - The user's own mods: which of their projects use records, scripts or files from this mod.
    - Permissions: the mod page's permission terms, and any `PERMISSION.md` the user already holds.
 

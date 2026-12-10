@@ -22,6 +22,7 @@ A test plan says what to try in the game and what should happen, in an order a p
 3. **Write the steps**, following `FORMAT.md` section 1:
    - `## Before you start`: install the zip with the mod manager, turn on Papyrus logging (the README's steps), and start a new character. Unreleased mods are tested with new characters, so old saves need no care.
    - Groups `## <n> <title>`, in the order a player meets the features. Each step is `- [ ] <what to do>` with an indented `Expect: <what should happen>`. Put console commands in backticks.
+   - Take quest stages, scene order and cell contents from the plugin, not from memory: `sf-mod-check find <QuestEditorID> --stages`, `sf-mod-check scenes <NPC or quest EditorID>` and `sf-mod-check cell <cell EditorID>` (sf-mod-check 0.31.0; they only read).
    - Mark the five to eight steps that show the build basically works as `smoke: yes`.
    - The debug option: one step turns on "Show Debug Messages (PC only)" in the mod's Gameplay Options group and checks a message appears.
    - Uninstall: the last group removes the mod and loads the save, when the mod is meant to be removable.

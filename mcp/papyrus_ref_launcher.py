@@ -59,7 +59,7 @@ def log_path_problem(path):
         name = name.rstrip(". ")  # Windows drops trailing dots and spaces when it opens a file
     if os.path.splitext(name.split(":")[0])[1].lower() in NEVER_LOG_EXTENSIONS:
         return "is a plugin, archive, script, program or settings file name"
-    guarded = cfg.guarded_reason(cfg.norm_path(full), [])
+    guarded = cfg.path_reason(full, None, [])
     if guarded:
         return "is in a guarded place (" + guarded + ")"
     if ":" in name:

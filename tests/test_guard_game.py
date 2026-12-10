@@ -783,6 +783,46 @@ class Release030CiShortNames(GuardCase):
         self.refused("Bash", self.bash(f'cp mod.esm "{link.replace(chr(92), "/")}/Data/New.esm"'))
 
 
+class Release030Round9(GuardCase):
+    """0.3.0 code review round 9: a Steam-shaped game folder that is a link (or junction) to another drive was
+    checked only in its resolved form, which has no guarded shape; and a PowerShell escaped quote (`") made the
+    guard end quoted text where PowerShell doesn't."""
+
+    def folder_link(self, link, target):
+        try:
+            os.symlink(target, link, target_is_directory=True)
+            return True
+        except (OSError, NotImplementedError):
+            pass
+        if os.name == "nt":
+            try:
+                import _winapi
+                _winapi.CreateJunction(target, link)
+                return True
+            except (OSError, AttributeError):
+                pass
+        return False
+
+    def test_steam_path_through_a_link_to_another_folder_refused(self):
+        real = os.path.join(self.tmp.name, "Games", "Starfield")
+        os.makedirs(os.path.join(real, "Data"))
+        with open(os.path.join(real, "Data", "Old.esm"), "w", encoding="utf-8") as f:
+            f.write("x")
+        common = os.path.join(self.tmp.name, "Steam", "steamapps", "common")
+        os.makedirs(common)
+        link = os.path.join(common, "Starfield")
+        if not self.folder_link(link, real):
+            self.skipTest("can't make a folder link here")
+        for name in ("New.esm", "Old.esm"):   # no game_dir setting: only the Steam shape guards it
+            self.refused("Write", {"file_path": os.path.join(link, "Data", name), "content": "x"})
+            self.refused("Bash", self.bash(f'cp mod.esm "{link.replace(chr(92), "/")}/Data/{name}"'))
+        self.allowed("Bash", self.bash(f'ls "{link.replace(chr(92), "/")}/Data"'))
+
+    def test_powershell_escaped_quote_refused(self):
+        self.refused("PowerShell", {"command": f'echo "a`"b"; del {OTHER_LIBRARY_DATA}\\x.esm; echo \'x"\''})
+        self.allowed("PowerShell", {"command": f'echo "ab"; dir "{OTHER_LIBRARY_DATA}"'})
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))

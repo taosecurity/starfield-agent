@@ -244,7 +244,6 @@ A hook call the guards can't read (empty, no tool name, no command or path) is r
 - The guard reads any shortening of a long option the way Python's argparse does, so `--d` counts as `--dest` and a few read-only commands with a short option are refused.
 - `git push` doesn't re-check commits that are already on another remote of the same repo; the commit check checked them when they were made.
 - On a push, the decompiled-code check reads the newest version of each text file in the pushed commits, not every older version; the commit check read each one when it was committed.
-- A new file written through a junction, a symbolic link or an 8.3 short name that leads into a guarded folder isn't recognized as guarded; an existing file is.
 - The skills name the commands for the common case. For a tool's other options, read that tool's own `AGENTS.md`.
 
 ## Privacy

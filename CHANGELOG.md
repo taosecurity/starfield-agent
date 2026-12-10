@@ -23,7 +23,8 @@
 - `sf-mod-check triage` of a Data folder written as `/c/...` in Git Bash is no longer refused.
 - A refusal of a long command keeps its reason.
 - The upload check reads `gh release ... -d` as `--draft`, so the file after it is checked (a hole in 0.2.2).
-- A new file named through a link or a Windows short name (`STARFI~1`) of a guarded folder is now refused (a hole in 0.2.2).
+- A new file named through a link or a Windows short name (`STARFI~1`) of a guarded folder is now refused (a hole in 0.2.2). A guarded path is checked both as written and with its links resolved, so a game folder moved to another drive with a junction stays guarded under its Steam path (also a hole in 0.2.2 for existing files).
+- A PowerShell command that names a guarded folder and has a backtick before a quote (an escaped quote) is refused, since the guard can't tell where its quoted text ends.
 
 ### Example
 

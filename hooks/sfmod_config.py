@@ -228,10 +228,10 @@ def expand(text):
     return text
 
 
-def norm_path(path, cwd=None):
+def norm_path(path, cwd=None, resolve=True):
     """Normalize a path for comparison: env vars expanded, Git Bash and WSL drive forms turned into C:,
-    made absolute against cwd, links and Windows short (8.3) names resolved in the part of the path that exists,
-    then '..' folded, forward slashes, lower case."""
+    made absolute against cwd, links and Windows short (8.3) names resolved in the part of the path that exists
+    (unless resolve is False), then '..' folded, forward slashes, lower case."""
     p = expand(path.strip().strip("'\""))
     if not p:
         return ""
@@ -245,7 +245,7 @@ def norm_path(path, cwd=None):
     # file named through a link or a short name (STARFI~1) is compared in the same long form as the guarded folder.
     native_abs = bool(os.path.splitdrive(p)[0]) if os.name == "nt" else p.startswith("/")
     try:
-        if native_abs or os.path.exists(p):
+        if resolve and (native_abs or os.path.exists(p)):
             p = os.path.realpath(p)
     except (OSError, ValueError):
         pass
@@ -292,6 +292,18 @@ def guarded_reason(normalized, roots):
         if normalized == root or normalized.startswith(root.rstrip("/") + "/"):
             return label
     return None
+
+
+def norm_forms(path, cwd=None):
+    """A path's two normalized forms: links and short names resolved, and as written. A guard checks both: the
+    resolved form catches a link into a guarded folder, the written form a guarded shape whose folder is a link
+    to another drive (a Steam library moved with a junction)."""
+    return [norm_path(path, cwd), norm_path(path, cwd, resolve=False)]
+
+
+def path_reason(path, cwd, roots):
+    """guarded_reason for either normalized form of a path."""
+    return next((r for r in (guarded_reason(n, roots) for n in norm_forms(path, cwd)) if r), None)
 
 
 def read_hook_input():

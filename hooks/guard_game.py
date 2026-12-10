@@ -251,12 +251,15 @@ def beside_input_reason(name, mode, args, cwd, roots):
             break
     if not target:
         return None
-    normalized = cfg.norm_path(target, cwd)
     # normalized turns a Git Bash /c/... path into c:/... (Windows); the raw target covers case-sensitive systems
     raw = target if os.path.isabs(target) else os.path.join(cwd or "", target)
-    folder = normalized if os.path.isdir(raw) or os.path.isdir(normalized) \
-        else normalized.rsplit("/", 1)[0] if "/" in normalized else ""
-    reason = cfg.guarded_reason(normalized, roots) or (cfg.guarded_reason(folder, roots) if folder else None)
+    reason, folder = None, ""
+    for normalized in cfg.norm_forms(target, cwd):   # resolved, then as written
+        folder = normalized if os.path.isdir(raw) or os.path.isdir(normalized) \
+            else normalized.rsplit("/", 1)[0] if "/" in normalized else ""
+        reason = cfg.guarded_reason(normalized, roots) or (cfg.guarded_reason(folder, roots) if folder else None)
+        if reason:
+            break
     if not reason:
         return None
     # In a game Data folder that holds Starfield.esm, sf-mod-check moves the report to the working folder itself.
@@ -371,7 +374,7 @@ def part_is_read_only(part, cwd, roots):
                 named_value = inline if "=" in a else value
                 if len(key) > 2 and "--out".startswith(key.lower()):
                     last_out = named_value
-                if value and cfg.guarded_reason(cfg.norm_path(value, cwd), roots):
+                if value and cfg.path_reason(value, cwd, roots):
                     return f"its {key} option points into a guarded folder"
         has_out = bool(last_out.strip())
         if ((name, first.lower()) in WRITES_BESIDE_INPUT and not has_out
@@ -420,14 +423,14 @@ def word_reasons(word, here, roots):
     """Guarded places one word names: the word as a path (relative words against the part's working folder),
     every match when it holds a wildcard, and a parent of a guarded folder."""
     found = []
-    candidates = [cfg.norm_path(word, here)]
+    candidates = cfg.norm_forms(word, here)
     if GLOB_CHARS.search(word):
         import glob
         raw = cfg.expand(word.strip().strip("'\""))
         if here and not os.path.isabs(raw):
             raw = os.path.join(here, raw)
         try:
-            candidates += [cfg.norm_path(m) for m in glob.glob(raw)[:5000]]
+            candidates += [n for m in glob.glob(raw)[:5000] for n in cfg.norm_forms(m)]
         except (OSError, ValueError, re.error):
             pass
     for n in candidates:
@@ -467,7 +470,7 @@ def check_file_tool(tool_input, cwd, roots):
     path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if not path:
         return
-    reason = cfg.guarded_reason(cfg.norm_path(path, cwd), roots)
+    reason = cfg.path_reason(path, cwd, roots)
     if reason:
         refuse(f"refused to change {path}, because it is in {reason}.")
 
@@ -484,7 +487,7 @@ def _check_shell_once(command, cwd, roots):
     if not command.strip():
         return
     named = named_guarded_paths(command, cwd, roots)
-    walked = [(part, here, cfg.guarded_reason(cfg.norm_path(here), roots) if here else None)
+    walked = [(part, here, cfg.path_reason(here, None, roots) if here else None)
               for part, here in parts_with_cwd(command, cwd)]
     cwd_reason = next((r for _, _, r in walked if r), None)
     cfg.log("data guard", f"cwd={cwd} command={command!r} named={named} working-folder={cwd_reason}")
@@ -497,6 +500,10 @@ def _check_shell_once(command, cwd, roots):
         refuse(f"refused a command that names {where} and has a backslash before a quote, which the guard can't "
                "read the same way in every shell. Drop the backslash (a folder path needs no trailing \\ before "
                "its closing quote).")
+    # PowerShell's backtick before a quote is an escaped quote; the guard's parsers would end the quoted text there.
+    if re.search(r"`[\"']", command):
+        refuse(f"refused a command that names {where} and has a backtick before a quote, which the guard can't "
+               "read the same way as PowerShell. Use the other kind of quote around that text instead.")
     parts, flags = split_command(command)
     if "subst" in flags:
         refuse(f"refused a command that names {where} and runs a command inside it ($(...), backticks or <(...)), "

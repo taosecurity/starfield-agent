@@ -28,6 +28,7 @@ import ntpath
 import os
 import posixpath
 import re
+import unicodedata
 import sys
 
 KEYS = ("game_dir", "saves_dir", "extra_guarded", "papyrus_ref", "mod_manager")
@@ -82,8 +83,8 @@ def _read_json(path, problems):
             data = json.load(f)
     except FileNotFoundError:
         return {}
-    except (OSError, ValueError) as e:
-        problems.append(f"could not read settings file {path}: {e}")
+    except (OSError, ValueError, RecursionError) as e:
+        problems.append(f"could not read settings file {path}: {type(e).__name__}")
         return {}
     if not isinstance(data, dict):
         problems.append(f"settings file {path} is not a JSON object; ignored")
@@ -286,8 +287,65 @@ def guarded_reason(normalized, roots):
 
 
 def read_hook_input():
+    """The hook's JSON object from stdin. Empty, damaged or wrongly shaped input raises, so the guard refuses."""
     raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
-    data = json.loads(raw) if raw.strip() else {}
+    if not raw.strip():
+        raise ValueError("hook input is empty")
+    data = json.loads(raw)
     if not isinstance(data, dict):
         raise ValueError("hook input is not a JSON object")
     return data
+
+
+def hook_call(data, tools, file_tools=()):
+    """Check the shape of a hook call and return (tool name, tool_input, cwd, text). Anything damaged raises
+    ValueError, so a guard that can't read the call refuses it instead of letting it through. `text` is the command of
+    a shell tool, else the file path of a file tool. A cwd that is missing or null is fine (the guard uses its own)."""
+    tool = data.get("tool_name")
+    if not isinstance(tool, str) or tool not in tools:
+        raise ValueError("hook input has no usable tool_name")
+    tool_input = data.get("tool_input")
+    if not isinstance(tool_input, dict):
+        raise ValueError("hook input has no tool_input object")
+    if tool in file_tools:
+        text = tool_input.get("file_path")
+        if text is None:
+            text = tool_input.get("notebook_path")
+    else:
+        text = tool_input.get("command")
+    if not isinstance(text, str):
+        raise ValueError("hook input names no command or file path")
+    cwd = data.get("cwd")
+    if cwd is not None and not isinstance(cwd, str):
+        raise ValueError("hook input has a cwd that is not text")
+    return tool, tool_input, cwd or os.getcwd(), text
+
+
+def one_line(text, limit=400):
+    """Text from a command or a path, safe to print on one line: control, format and line-break characters become
+    \\uXXXX (a newline as \\n), and a long text is cut with ... so one name can't flood or fake a line."""
+    out, size = [], 0
+    for ch in str(text):
+        if ch == "\n":
+            piece = "\\n"
+        elif ch == "\r":
+            piece = "\\r"
+        elif ch == "\t":
+            piece = "\\t"
+        elif unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp"):
+            n = ord(ch)
+            piece = f"\\u{n:04x}" if n < 0x10000 else f"\\U{n:08x}"
+        else:
+            piece = ch
+        if size + len(piece) > limit:
+            return "".join(out) + "..."
+        out.append(piece)
+        size += len(piece)
+    return "".join(out)
+
+
+def use_utf8_stderr():
+    """Print messages as UTF-8 whatever the console's code page is, so accents and other scripts in a name arrive
+    as written (a pipe on Windows would otherwise use the ANSI code page and turn them into ? or \\u escapes)."""
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")

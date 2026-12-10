@@ -76,6 +76,8 @@ ADVICE = ("Copy the file in yourself or install it with your mod manager; the ag
 
 
 def refuse(message):
+    # The message quotes names and commands the agent wrote: print them on one line, controls escaped.
+    message = cfg.one_line(message, 1500)
     cfg.log("data guard", "refused: " + message)
     sys.stderr.write("starfield-agent guard: " + message + "\n" + ADVICE + "\n")
     sys.exit(2)
@@ -459,17 +461,16 @@ def _check_shell_once(command, cwd, roots):
 
 
 def main():
+    cfg.use_utf8_stderr()
     try:
         data = cfg.read_hook_input()
-        tool = data.get("tool_name") or ""
-        tool_input = data.get("tool_input") or {}
-        cwd = data.get("cwd") or os.getcwd()
+        tool, tool_input, cwd, text = cfg.hook_call(data, FILE_TOOLS | SHELL_TOOLS, FILE_TOOLS)
         settings, _, _ = cfg.load_settings(cwd)
         roots = cfg.guarded_roots(settings, cwd)
         if tool in FILE_TOOLS:
             check_file_tool(tool_input, cwd, roots)
-        elif tool in SHELL_TOOLS:
-            check_shell(str(tool_input.get("command") or ""), cwd, roots, tool)
+        else:
+            check_shell(text, cwd, roots, tool)
     except SystemExit:
         raise
     except Exception as e:  # fail closed: a guard that can't read the call refuses it

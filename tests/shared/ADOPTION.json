@@ -1,0 +1,37 @@
+{
+  "tool": "starfield-agent",
+  "shared_version": 1,
+  "sets": ["out-paths", "damaged-inputs", "terminal-text", "paths-and-programs"],
+  "skipped_sets": {
+    "damaged-plugins": "The guards and the launcher read no plugin headers."
+  },
+  "exit_codes": {"ok": [0], "finding": [1], "refuse": [2]},
+  "not_applicable": {
+    "out-same-file": "The launcher reads no input file, so its --log has no input to be the same as.",
+    "out-same-file-other-case": "The launcher reads no input file, so its --log has no input to be the same as.",
+    "out-same-file-dot-segments": "The launcher reads no input file, so its --log has no input to be the same as.",
+    "out-same-file-trailing-dot": "The launcher reads no input file, so its --log has no input to be the same as.",
+    "out-hardlink-to-input": "The launcher reads no input file, so its --log has no input to be a second name of.",
+    "out-inside-cleaned-folder": "Neither the guards nor the launcher empty or delete a folder.",
+    "p-given-path": "The launcher takes a folder or a .py file (--papyrus-ref), never a program name to search for; tests/test_launcher.py covers that.",
+    "p-system-tool": "Neither the guards nor the launcher start a Windows system program; the launcher starts only the running Python and the tool it found.",
+    "s-trailing-backslash": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-trailing-slash": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-mixed-slashes": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-case-windows": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-case-posix": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-dot-segments": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-double-separator": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-long-path-prefix": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-unc-trailing": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-different-folder": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-inside-true": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-inside-other-case": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-inside-prefix-trap": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "s-inside-itself": "The plugin compares no saved or typed folders, only its own guarded roots, which tests/test_guard_game.py covers.",
+    "c-case-twin-folders": "The plugin looks for no folder by name; it matches path shapes.",
+    "u-unc-typed": "The launcher opens no path read from a request; --papyrus-ref is typed by the user and used as given.",
+    "u-unc-from-file": "The launcher reads papyrus_ref only from the user's own settings, never from a project file or an MCP request."
+  },
+  "known_limits": {}
+}

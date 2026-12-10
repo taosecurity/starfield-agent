@@ -39,11 +39,33 @@ _log_file = None
 
 
 def say(text):
-    line = f"papyrus-ref launcher: {text}"
+    line = "papyrus-ref launcher: " + cfg.one_line(text, 1500)  # the text may quote a name from a file or setting
     print(line, file=sys.stderr, flush=True)
     if _log_file:
         _log_file.write(line + "\n")
         _log_file.flush()
+
+
+NEVER_LOG_EXTENSIONS = {".esm", ".esp", ".esl", ".ba2", ".zip", ".7z", ".rar", ".strings", ".dlstrings", ".ilstrings",
+                        ".pex", ".psc", ".dll"}
+
+
+def log_path_problem(path):
+    """Why --log must not write to `path` (a mod file, a program or settings file, a folder, a link or a file
+    stream), or None. The log is appended to, so a wrong name would corrupt that file."""
+    full = os.path.abspath(path)
+    name = os.path.basename(full)
+    if os.name == "nt":
+        name = name.rstrip(". ")  # Windows drops trailing dots and spaces when it opens a file
+    if os.path.splitext(name.split(":")[0])[1].lower() in NEVER_LOG_EXTENSIONS:
+        return "is a plugin, archive or script file name"
+    if ":" in name:
+        return "names a file stream"
+    if os.path.isdir(path):
+        return "is a folder"
+    if os.path.islink(path):
+        return "is a link"
+    return None
 
 
 def _usable(value):
@@ -149,7 +171,8 @@ def handle(method, msg_id, params, notes):
 def serve_stub(notes):
     for stream in (sys.stdin, sys.stdout):
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", newline="\n")
+            # errors="replace": bytes that aren't UTF-8 must not stop the server (they fail as a parse error)
+            stream.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     say("serving the help-only stub (one tool: papyrus_setup_help)")
     for raw in sys.stdin:
         raw = raw.strip()
@@ -157,7 +180,7 @@ def serve_stub(notes):
             continue
         try:
             msg = json.loads(raw)
-        except ValueError:
+        except (ValueError, RecursionError):  # not JSON, or nested too deep to read
             reply(None, error={"code": -32700, "message": "Parse error"})
             continue
         if not isinstance(msg, dict):
@@ -181,12 +204,18 @@ def serve_stub(notes):
 
 def main(argv=None):
     global _log_file
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    cfg.use_utf8_stderr()
+    ap =argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--papyrus-ref", help="the folder that holds sf_papyrus_ref.py")
     ap.add_argument("--log", help="also write the launcher's messages to this file")
     ap.add_argument("--find", action="store_true", help="print what would start, then exit (0 found, 1 not)")
     args = ap.parse_args(argv)
     if args.log:
+        why = log_path_problem(args.log)
+        if why:
+            print("papyrus-ref launcher: refused --log " + cfg.one_line(args.log, 300) + ": it " + why +
+                  ". Name a new .log or .txt file.", file=sys.stderr)
+            return 2
         try:
             _log_file = open(args.log, "a", encoding="utf-8")
         except OSError as e:

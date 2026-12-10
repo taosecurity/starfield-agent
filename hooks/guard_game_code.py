@@ -464,15 +464,12 @@ RELEVANT = re.compile(r"\bgit\b[^;&|\n]*\b(add|commit|push)\b|\bgh\b[^;&|\n]*\b(
 
 
 def main():
+    cfg.use_utf8_stderr()
     try:
         data = cfg.read_hook_input()
-        if data.get("tool_name") not in ("Bash", "PowerShell"):
-            sys.exit(0)
-        command = str((data.get("tool_input") or {}).get("command") or "")
-        tool = data.get("tool_name")
+        tool, _, cwd, command = cfg.hook_call(data, ("Bash", "PowerShell"))
         if not RELEVANT.search(command) and not RELEVANT.search(shell_view(command, tool)):
             sys.exit(0)
-        cwd = data.get("cwd") or os.getcwd()
         settings, sources, problems = cfg.load_settings(cwd)
         cfg.log("game-code guard", f"cwd={cwd} command={command!r} papyrus_ref from {sources.get('papyrus_ref')}"
                 + (f" problems={problems}" if problems else ""))
@@ -489,7 +486,10 @@ def main():
                          "https://github.com/taosecurity/starfield-agent/issues.\n")
         sys.exit(2)
 
-    notes = ("\nNotes: " + "; ".join(findings.notes)) if findings.notes else ""
+    # File names and notes come from the project: print each on one line, controls escaped.
+    notes = ("\nNotes: " + "; ".join(cfg.one_line(n) for n in findings.notes)) if findings.notes else ""
+    findings.refused = [cfg.one_line(r) for r in findings.refused]
+    findings.asked = [cfg.one_line(r) for r in findings.asked]
     if findings.refused:
         sys.stderr.write("starfield-agent game-code guard: refused, because this would share Bethesda's files "
                          "or code:\n- " + "\n- ".join(findings.refused[:20])

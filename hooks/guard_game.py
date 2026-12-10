@@ -122,7 +122,20 @@ def split_command(command):
     return [p.strip() for p in parts if p.strip()], flags
 
 
-HARMLESS_REDIRECT = re.compile(r"(\d?>&\d|\d?>>?\s*(/dev/null|\$null|nul)\b)", re.I)
+HARMLESS_REDIRECT = re.compile(r"(\d?>&\d|\d?>>?\s*(/dev/null|\$null|nul)(?=$|[\s;&|)]))", re.I)
+
+# Plain read-only commands that can still write a file through an option: the letters of a short-flag group that
+# write, and the long option (or a unique shortening of it, three or more characters) that writes.
+WRITING_OPTIONS = {"sort": ("o", "--output"), "tree": ("o", ""), "less": ("oO", "--log-file")}
+
+
+def writes_with_option(name, arg):
+    """True when a sort, tree or less argument is an output option: -o, -oFILE, a group holding o (-uo), --outp=FILE."""
+    letters, long_name = WRITING_OPTIONS[name]
+    if arg.startswith("--"):
+        key = arg.split("=", 1)[0].lower()
+        return bool(long_name) and len(key) >= 3 and long_name.startswith(key)
+    return arg.startswith("-") and len(arg) > 1 and any(ch in letters for ch in arg[1:])
 
 
 def has_redirect(part):
@@ -280,8 +293,8 @@ def part_is_read_only(part, cwd, roots):
     ws = words(part)
     name, args = program_and_args(ws)
     if name in READ_ONLY_PLAIN:
-        if name == "sort" and any(a == "-o" or a.startswith("--output") for a in args):
-            return "sort -o writes a file"
+        if name in WRITING_OPTIONS and any(writes_with_option(name, a) for a in args):
+            return f"{name} has an output option that writes a file"
         return None
     if name in READ_ONLY_TOOLS:
         modes = READ_ONLY_TOOLS[name]

@@ -548,5 +548,31 @@ class ShellView(unittest.TestCase):
         self.assertEqual(self.view("ls Dat\\a", "Write"), "ls Dat\\a")
 
 
+class Release030OutputOptionsAndRedirects(GuardCase):
+    """0.3.0 A7 and A8 (DESIGN-0.3.0 section b): sort, tree and less output options; a redirect to nul.esm."""
+
+    DATA = "D:/XboxGames/Starfield/Content/Data"
+
+    def test_sort_tree_less_output_options_refused(self):
+        d = self.DATA
+        for command in (f"sort -o{d}/x y", f"sort -uo {d}/x y", f"sort --outp={d}/x y", f"sort --output {d}/x y",
+                        f"tree -o {d}/x", f"less -o {d}/x y", f"less -O {d}/x y"):
+            self.refused("Bash", self.bash(command))
+
+    def test_sort_tree_less_reading_allowed(self):
+        self.allowed("Bash", self.bash(f"sort {self.DATA}/plugins.txt"))
+        self.allowed("Bash", self.bash(f"sort -u -k2 {self.DATA}/plugins.txt"))
+        self.allowed("Bash", self.bash(f"tree {self.DATA}"))
+        self.allowed("Bash", self.bash(f"less {self.DATA}/plugins.txt"))
+
+    def test_redirect_to_a_file_named_nul_something_refused(self):
+        d = self.DATA
+        self.refused("Bash", self.bash(f"cd {d} && echo x > nul.esm"))
+        self.refused("PowerShell", self.bash(f"Set-Location {d}; Get-Content a >$null.esm"))
+        self.allowed("Bash", self.bash(f"cat {d}/a > nul"))
+        self.allowed("PowerShell", self.bash(f"Get-Content {d}/a 2>$null"))
+        self.allowed("Bash", self.bash(f"cat {d}/a >/dev/null 2>&1"))
+
+
 if __name__ == "__main__":
     unittest.main()

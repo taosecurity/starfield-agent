@@ -447,5 +447,106 @@ class ReviewFixes(GuardCase):
         self.assertIn("named=", text)
 
 
+class Release030GuardRule(GuardCase):
+    """0.3.0: the command is checked as written and as the shell will read it; the last --out decides; a tool's
+    default output place is checked (DESIGN-0.3.0 section a). Each refused case was allowed by v0.2.2."""
+
+    XBOX = "D:/XboxGames/Starfield/Content"
+    SAVES_FWD = "C:/Users/Someone/Documents/My\\ Games/Starfield/Saves"
+
+    def guard_folder(self):
+        folder = os.path.join(self.tmp.name, "staging")
+        os.makedirs(folder)
+        with open(self.user_config, "w", encoding="utf-8") as f:
+            json.dump({"extra_guarded": [folder]}, f)
+        return folder.replace("\\", "/")
+
+    def test_triage_beside_input_in_guarded_folder(self):
+        folder = self.guard_folder()
+        self.refused("Bash", self.bash(f'sf-mod-check triage "{folder}/Mod.esm"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check triage "{folder}/Mod.esm" --out work/triage'))
+        self.refused("Bash", self.bash(f'sf-mod-check triage "{folder}/Mod.esm" --out ""'))
+
+    def test_triage_in_game_data_with_starfield_esm_allowed(self):
+        data = os.path.join(self.tmp.name, "steamapps", "common", "Starfield", "Data")
+        os.makedirs(data)
+        open(os.path.join(data, "Starfield.esm"), "w").close()
+        self.allowed("Bash", self.bash(f'sf-mod-check triage "{data.replace(chr(92), "/")}/Mod.esm"'))
+
+    def test_triage_in_game_data_without_starfield_esm_refused(self):
+        data = os.path.join(self.tmp.name, "steamapps", "common", "Starfield", "Data")
+        os.makedirs(data)
+        self.refused("Bash", self.bash(f'sf-mod-check triage "{data.replace(chr(92), "/")}/Mod.esm"'))
+
+    def test_triage_on_saves_refused_and_project_zip_allowed(self):
+        self.refused("Bash", self.bash(f'sf-mod-check triage "{SAVES}\\x.zip"'))
+        self.allowed("Bash", self.bash("sf-mod-check triage MyMod.zip"))
+        self.allowed("Bash", self.bash("sf-mod-check triage dist\\MyMod.esm"))
+
+    def test_cd_into_escaped_space_saves_refused(self):
+        self.refused("Bash", self.bash(f"cd {self.SAVES_FWD} && sf-save-health solo x.zip"))
+        self.allowed("Bash", self.bash(f"cd {self.SAVES_FWD} && ls"))
+
+    def test_last_out_decides(self):
+        self.refused("Bash", self.bash(
+            f'python -I sf_test_plan.py logs "{STEAM_DATA}\\r.json" --out C:/Plans/m.json --out ""'))
+        self.allowed("Bash", self.bash(
+            f'python -I sf_test_plan.py logs "{STEAM_DATA}\\r.json" --out "" --out C:/Plans/m.json'))
+
+    def test_backslash_inside_a_name_refused(self):
+        self.refused("Bash", self.bash(f"sf-mod-check check x.esm --out {self.XBOX}/Dat\\a/x.txt"))
+        self.refused("Bash", self.bash(f"rm {self.XBOX}/Dat\\a/x.esm"))
+        self.refused("Bash", self.bash(f"sf-mod-check check x.esm \\--out {self.XBOX}/Data/x.txt"))
+        self.refused("Bash", self.bash(f"sf-mod-check check x.esm --lo\\g {self.XBOX}/Data/x.txt"))
+        self.refused("PowerShell", self.bash(f"Remove-Item {self.XBOX}/Dat`a/x.esm"))
+        self.allowed("Bash", self.bash(f"ls {self.XBOX}/Dat\\a"))
+        self.allowed("Bash", self.bash("sf-mod-check check C:\\Mods\\x.esm --out C:\\Work\\r.txt"))
+
+
+class ShellView(unittest.TestCase):
+    """shell_view(command, tool): the command with the shell's escapes applied to plain text."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        cls.view = staticmethod(guard_game.shell_view)
+
+    def test_bash_drops_backslash_before_plain_characters(self):
+        self.assertEqual(self.view("rm Dat\\a/x", "Bash"), "rm Data/x")
+        self.assertEqual(self.view("a \\--out b", "Bash"), "a --out b")
+        self.assertEqual(self.view("a --lo\\g b", "Bash"), "a --log b")
+        self.assertEqual(self.view("ls C:\\Mods", "Bash"), "ls C:Mods")
+
+    def test_bash_escaped_space_becomes_quoted_space(self):
+        self.assertEqual(self.view("cd My\\ Games", "Bash"), 'cd My" "Games')
+
+    def test_bash_line_continuation_removed(self):
+        self.assertEqual(self.view("ls a\\\nb", "Bash"), "ls ab")
+
+    def test_bash_double_backslash_and_other_escapes_kept(self):
+        self.assertEqual(self.view("ls a\\\\b", "Bash"), "ls a\\\\b")
+        self.assertEqual(self.view("echo \\$x \\; \\\"", "Bash"), "echo \\$x \\; \\\"")
+
+    def test_bash_quoted_text_unchanged(self):
+        self.assertEqual(self.view("ls 'Dat\\a' \"Dat\\a\"", "Bash"), "ls 'Dat\\a' \"Dat\\a\"")
+
+    def test_trailing_escape_kept_and_no_raise(self):
+        self.assertEqual(self.view("ls a\\", "Bash"), "ls a\\")
+        self.assertEqual(self.view("ls a`", "PowerShell"), "ls a`")
+        self.assertEqual(self.view("", "Bash"), "")
+
+    def test_powershell_drops_backtick_before_plain_characters(self):
+        self.assertEqual(self.view("rm Dat`a", "PowerShell"), "rm Data")
+        self.assertEqual(self.view("rm a`\\b", "PowerShell"), "rm a\\b")
+        self.assertEqual(self.view("rm a`\nb", "PowerShell"), "rm ab")
+        self.assertEqual(self.view("rm 'Dat`a'", "PowerShell"), "rm 'Dat`a'")
+        self.assertEqual(self.view("rm a`\"b", "PowerShell"), "rm a`\"b")
+
+    def test_powershell_backslash_untouched_and_other_tools_unchanged(self):
+        self.assertEqual(self.view("ls Dat\\a", "PowerShell"), "ls Dat\\a")
+        self.assertEqual(self.view("ls Dat\\a", "Write"), "ls Dat\\a")
+
+
 if __name__ == "__main__":
     unittest.main()

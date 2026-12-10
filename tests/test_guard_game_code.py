@@ -278,5 +278,24 @@ class ReviewFixes(CodeGuardCase):
         self.assertFalse(os.path.exists(os.path.join(self.repo, "RAN")), "a program planted in the project ran")
 
 
+class Release030GuardRule(CodeGuardCase):
+    """0.3.0: the command is also checked as the shell will read it (each case was allowed by v0.2.2)."""
+
+    def test_release_name_with_backslash_refused(self):
+        self.write("Starfield.esm", "x")
+        self.refused("gh release create v1 Starfield\\.esm")
+        self.refused("gh release create v1 Starfield`.esm", tool="PowerShell")
+        self.allowed("gh release create v1 MyMod.zip")
+
+    def test_cd_into_escaped_space_repo_checked(self):
+        spaced = os.path.join(self.tmp.name, "My Repo")
+        os.makedirs(spaced)
+        git(spaced, "init", "-q", "-b", "main")
+        with zipfile.ZipFile(os.path.join(spaced, "pack.zip"), "w") as z:
+            z.writestr("Data/Starfield.esm", "x")
+        fwd = self.tmp.name.replace("\\", "/")
+        self.refused(f"cd {fwd}/My\\ Repo && git add .")
+
+
 if __name__ == "__main__":
     unittest.main()

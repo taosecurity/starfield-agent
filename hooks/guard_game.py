@@ -188,6 +188,85 @@ def program_and_args(ws):
     return name, ws[i + 1:]
 
 
+# Commands that write their report beside their input unless an output option says where.
+WRITES_BESIDE_INPUT = {("sf-mod-check", "triage"), ("sf-test-plan", "logs")}
+OPTIONS_WITH_VALUE = {"--game", "--out", "--manalyze", "--log"}
+
+
+def beside_input_reason(name, mode, args, cwd, roots):
+    """Why a command in WRITES_BESIDE_INPUT, with no output option, would write into a guarded place (or None)."""
+    if (name, mode) == ("sf-test-plan", "logs"):
+        return "`sf-test-plan logs` writes its marks file beside the report unless --out names a file"
+    # sf-mod-check triage: the report lands in the input's folder.
+    rest = args[[a.lower() for a in args].index(mode) + 1:]
+    target, skip = "", False
+    for a in rest:
+        if skip:
+            skip = False
+        elif a.startswith("-"):
+            skip = "=" not in a and a.lower() in OPTIONS_WITH_VALUE
+        else:
+            target = a
+            break
+    if not target:
+        return None
+    normalized = cfg.norm_path(target, cwd)
+    folder = normalized if os.path.isdir(target if os.path.isabs(target) else os.path.join(cwd or "", target)) \
+        else normalized.rsplit("/", 1)[0] if "/" in normalized else ""
+    reason = cfg.guarded_reason(normalized, roots) or (cfg.guarded_reason(folder, roots) if folder else None)
+    if not reason:
+        return None
+    # In a game Data folder that holds Starfield.esm, sf-mod-check moves the report to the working folder itself.
+    if "Data folder" in reason and folder and os.path.exists(os.path.join(folder, "Starfield.esm")):
+        return None
+    return (f"`sf-mod-check triage` writes its report beside its input, which is in {reason}; add --out <a folder "
+            "outside the guarded folders>")
+
+
+def shell_view(command, tool):
+    """The command as the shell will read it: unquoted escapes applied to plain text (Bash: a backslash;
+    PowerShell: a backtick). Quoted text is left as it is. Never raises."""
+    esc = "\\" if tool == "Bash" else "`" if tool == "PowerShell" else ""
+    if not esc:
+        return command
+    plain = "-._:/" + ("\\" if esc == "`" else "")
+    out, i, n, quote = [], 0, len(command), None
+    while i < n:
+        c = command[i]
+        if quote:
+            out.append(c)
+            if c == quote:
+                quote = None
+            elif esc == "`" and quote == '"' and c == "`" and i + 1 < n:   # PowerShell escapes inside "..." too
+                nxt = command[i + 1]
+                if nxt.isalnum() or nxt in plain:
+                    out.pop()
+                out.append(nxt)
+                i += 1
+            i += 1
+            continue
+        if c in "'\"":
+            quote = c
+            out.append(c)
+        elif c == esc and i + 1 < n:
+            nxt = command[i + 1]
+            if nxt == "\n":
+                pass
+            elif nxt == "\r" and command[i + 2:i + 3] == "\n":
+                i += 1
+            elif nxt.isalnum() and nxt.isascii() or nxt in plain:
+                out.append(nxt)
+            elif nxt == " " and esc == "\\":
+                out.append('" "')
+            else:
+                out.append(c + nxt)
+            i += 1
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def part_is_read_only(part, cwd, roots):
     """Return None when the part only reads, else the reason it doesn't."""
     if has_redirect(part):
@@ -209,7 +288,7 @@ def part_is_read_only(part, cwd, roots):
         first = next((a for a in args if not a.startswith("-") or a in ("--version", "--help", "-h")), "")
         if modes is not None and first.lower() not in modes:
             return f"`{(name + ' ' + first).strip()}` is not one of its read-only modes"
-        has_out = False
+        last_out = ""
         for idx, a in enumerate(args):
             key, inline = option_and_value(a)
             if output_option(key):
@@ -217,15 +296,17 @@ def part_is_read_only(part, cwd, roots):
                     return ("it has an output option and a backslash before a space, which the guard can't read "
                             "the same way in every shell; put paths with spaces in quotes instead")
                 value = inline or (args[idx + 1] if idx + 1 < len(args) else "")
-                # an empty --out ("" or --out=) falls back to the default beside the report, so it doesn't count
+                # an empty --out ("" or --out=) falls back to the default beside the report, so it doesn't count;
+                # the last --out decides, as argparse does
                 named_value = inline if "=" in a else value
-                has_out = has_out or (len(key) > 2 and "--out".startswith(key.lower()) and bool(named_value.strip()))
+                if len(key) > 2 and "--out".startswith(key.lower()):
+                    last_out = named_value
                 if value and cfg.guarded_reason(cfg.norm_path(value, cwd), roots):
                     return f"its {key} option points into a guarded folder"
-        # `sf-test-plan logs <report>` writes <report>.marks.json beside the report unless --out says where.
-        if (name == "sf-test-plan" and first.lower() == "logs" and not has_out
+        has_out = bool(last_out.strip())
+        if ((name, first.lower()) in WRITES_BESIDE_INPUT and not has_out
                 and not any(a in ("--help", "-h", "--version") for a in args)):
-            return "`sf-test-plan logs` writes its marks file beside the report unless --out names a file"
+            return beside_input_reason(name, first.lower(), args, cwd, roots)
         return None
     return f"'{name or part}' is not on the guard's read-only list"
 
@@ -321,7 +402,15 @@ def check_file_tool(tool_input, cwd, roots):
         refuse(f"refused to change {path}, because it is in {reason}.")
 
 
-def check_shell(command, cwd, roots):
+def check_shell(command, cwd, roots, tool=""):
+    """Check the command as written, then as the shell will read it (shell_view); either one refusing refuses."""
+    _check_shell_once(command, cwd, roots)
+    view = shell_view(command, tool)
+    if view != command:
+        _check_shell_once(view, cwd, roots)
+
+
+def _check_shell_once(command, cwd, roots):
     if not command.strip():
         return
     named = named_guarded_paths(command, cwd, roots)
@@ -367,7 +456,7 @@ def main():
         if tool in FILE_TOOLS:
             check_file_tool(tool_input, cwd, roots)
         elif tool in SHELL_TOOLS:
-            check_shell(str(tool_input.get("command") or ""), cwd, roots)
+            check_shell(str(tool_input.get("command") or ""), cwd, roots, tool)
     except SystemExit:
         raise
     except Exception as e:  # fail closed: a guard that can't read the call refuses it

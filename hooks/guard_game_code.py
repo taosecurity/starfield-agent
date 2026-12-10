@@ -28,7 +28,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sfmod_config as cfg  # noqa: E402
-from guard_game import program_and_args, split_command, words  # noqa: E402
+from guard_game import program_and_args, shell_view, split_command, words  # noqa: E402
 
 OFFICIAL_PLUGINS = {"starfield.esm", "constellation.esm", "oldmars.esm", "shatteredspace.esm",
                     "blueprintships-starfield.esm"}
@@ -361,7 +361,17 @@ def git_global(args):
     return repo, "", []
 
 
-def check_command(command, cwd, settings, findings):
+def check_command(command, cwd, settings, findings, tool=""):
+    """Check the command as written, then as the shell will read it (guard_game.shell_view); one list of findings."""
+    _check_command_once(command, cwd, settings, findings)
+    view = shell_view(command, tool)
+    if view != command:
+        _check_command_once(view, cwd, settings, findings)
+    for lst in (findings.refused, findings.asked, findings.notes):
+        lst[:] = list(dict.fromkeys(lst))
+
+
+def _check_command_once(command, cwd, settings, findings):
     names = PapyrusNames(settings, cwd)
     reads = [0]
     parts, _ = split_command(command)
@@ -428,7 +438,8 @@ def main():
         if data.get("tool_name") not in ("Bash", "PowerShell"):
             sys.exit(0)
         command = str((data.get("tool_input") or {}).get("command") or "")
-        if not RELEVANT.search(command):
+        tool = data.get("tool_name")
+        if not RELEVANT.search(command) and not RELEVANT.search(shell_view(command, tool)):
             sys.exit(0)
         cwd = data.get("cwd") or os.getcwd()
         settings, sources, problems = cfg.load_settings(cwd)
@@ -436,7 +447,7 @@ def main():
                 + (f" problems={problems}" if problems else ""))
         findings = Findings()
         findings.notes.extend(problems)
-        check_command(command, cwd, settings, findings)
+        check_command(command, cwd, settings, findings, tool)
         cfg.log("game-code guard", f"refused={findings.refused} asked={findings.asked} notes={findings.notes}")
     except SystemExit:
         raise

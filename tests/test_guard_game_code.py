@@ -297,5 +297,15 @@ class Release030GuardRule(CodeGuardCase):
         self.refused(f"cd {fwd}/My\\ Repo && git add .")
 
 
+class Release030Leftovers(CodeGuardCase):
+    """0.3.0 leftovers from the Round 4 review (each refused or asked case was allowed by v0.2.2)."""
+
+    def test_commit_all_reads_working_copy_of_text_file(self):
+        self.stage("Notes.txt", "plain notes\n")
+        git(self.repo, "commit", "-q", "-m", "notes")
+        self.write("Notes.txt", GHIDRA)
+        self.asked("git commit -am wip")
+
+
 if __name__ == "__main__":
     unittest.main()

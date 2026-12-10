@@ -404,6 +404,15 @@ def _check_command_once(command, cwd, settings, findings):
                         elif wants_content(f) and reads[0] < MAX_CONTENT_READS:
                             reads[0] += 1
                             check_head(git_blob_head(repo, ":" + f), findings, f)
+                            # With -a or a pathspec the working copy goes in, not the staged one: read both.
+                            on_disk = os.path.join(repo, f)
+                            if os.path.isfile(on_disk) and reads[0] < MAX_CONTENT_READS:
+                                reads[0] += 1
+                                try:
+                                    with open(on_disk, "rb") as fh:
+                                        check_head(fh.read(HEAD_BYTES), findings, f + " (working copy)")
+                                except OSError:
+                                    pass
                 elif sub == "push":
                     seen = set()
                     for commit, f in commits_git_push(repo, rest):

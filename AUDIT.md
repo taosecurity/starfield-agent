@@ -3,9 +3,9 @@
 ## Release review of 0.3.0 (2026-12-10)
 
 - Two reviews ran on the changes from v0.2.2 to the release, both on Opus: a code review at high effort and a security review.
-- The code review took 8 rounds (v0.2.2..7633e58). Rounds 1 to 7 found 17 blocking issues (5, 3, 1, 2, 3, 1 and 2), all fixed and retested. Round 8 was clean on 7633e58.
-- The security review took one round (v0.2.2..7633e58) and was clean. It confirmed that commands run as lists, that a damaged hook call blocks, and that the release job runs only on version tags.
-- Smaller issues were kept as next steps, not fixed in 0.3.0: a few rarely used spellings of options that write files, the launcher's `--log` ignoring the settings' guarded folders, and `git add --pathspec-from-file` read from standard input. None is a way to write into a guarded folder by ordinary use.
+- The code review took 10 rounds. Rounds 1 to 7 found 17 blocking issues (5, 3, 1, 2, 3, 1 and 2), all fixed and retested, and round 8 was clean on 7633e58. The first CI run on GitHub then failed on two things: Ubuntu's newest runner has no Python 3.9, and a new file named through a link or a Windows short name of a guarded folder was allowed (a hole also in 0.2.2). Both were fixed in d0a3560. Round 9 found 3 blocking issues in that fix and its docs (a game folder moved to another drive with a junction lost its guarded shape; a PowerShell escaped quote hid a delete after it; the docs still named the closed gap), fixed in 2077785. Round 10 was clean on v0.2.2..2077785.
+- The security review took two rounds, both clean: round 1 on v0.2.2..7633e58 (commands run as lists, a damaged hook call blocks, the release job runs only on version tags) and round 2 on v0.2.2..2077785 (checking a path both as written and resolved only adds refusals).
+- Smaller issues were kept as next steps, not fixed in 0.3.0: a few rarely used spellings of options that write files, sf-load-order's `--json` read as an output in `from-save` and `match-saves` (an over-refusal), the launcher's `--log` ignoring the settings' guarded folders, a first commit made from a subfolder with a file list, and `git add --pathspec-from-file` read from standard input. None is a way to write into a guarded folder by ordinary use.
 - What 0.3.0 fixes: the guards now check a command as the shell will read it, block a damaged hook call, and refuse more writing options. The README has a Known limits section.
 
 ## Release review of 0.2.2 (2026-12-03)

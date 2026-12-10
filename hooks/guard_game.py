@@ -47,7 +47,7 @@ READ_ONLY_TOOLS = {
                      "--version", "--help", "-h"},
     "sf-save-health": {"check", "solo", "--version", "--help", "-h"},
     # `sf-save-reader extract <save> <out.bin>` writes its second file, so it is not listed
-    "sf-save-reader": {"dump", "walk", "records", "quests", "compare", "--version", "--help", "-h"},
+    "sf-save-reader": {"dump", "walk", "records", "quests", "compare", "positions", "--version", "--help", "-h"},
     "sf-cut-check": {"find", "scan", "why", "--version", "--help", "-h"},
     "sf-load-order": None,
     "sf-patch-day": {"dlls", "drift", "--version", "--help", "-h"},

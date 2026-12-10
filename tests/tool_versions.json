@@ -11,9 +11,9 @@
     "sf-pex-tools": "0.1.0",
     "sf-papyrus-ref": "0.2.3",
     "sf-save-health": "0.7.4",
-    "sf-save-reader": "0.1.3",
+    "sf-save-reader": "0.2.0",
     "sf-test-plan": "0.4.0",
-    "sf-log-collector": "2.0.1",
+    "sf-log-collector": "2.2.0",
     "papyrus-log-check": "0.4.2"
   }
 }

@@ -38,10 +38,10 @@ Finds the paths the other skills and the guard hooks need, and checks the tools.
    | sf-test-plan 0.4.0 | `python -I sf_test_plan.py --version` in its folder | test plans |
    | sf-papyrus-ref 0.2.3 | `python -I sf_papyrus_ref.py lookup Debug.Notification --no-local` in its folder | Papyrus lookups and the MCP server |
    | sf-patch-day 0.2.2 | `python -I sf-patch-day.py --version` in its folder | after a game update |
-   | sf-log-collector 2.0.1 | `Collect-StarfieldTestLogs.ps1` exists in its folder | gathering test logs |
+   | sf-log-collector 2.2.0 | `Collect-StarfieldTestLogs.ps1` exists in its folder | gathering test logs |
    | papyrus-log-check 0.4.2 | its `--version` | reading the Papyrus log |
    | sf-save-health 0.7.4 | `sf-save-health --version` | save checks after a test |
-   | sf-save-reader 0.1.3 | `sf-save-reader --version` | quest stages in saves |
+   | sf-save-reader 0.2.0 | `sf-save-reader --version` | quest stages in saves |
 
    Also report `dotnet --list-sdks` (sf-mod-build and BuildKit need .NET SDK 9 or later) and `git --version`.
 

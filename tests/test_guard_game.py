@@ -378,6 +378,13 @@ class ReviewFixes(GuardCase):
         self.refused("Bash", self.bash(f'sf-mod-check patch --data "{STEAM_DATA}"'))
         self.refused("Bash", self.bash(f'sf-mod-check ba2 "{STEAM_DATA}\\Made.ba2"'))
 
+    def test_sf_save_reader_positions_reads_only(self):
+        """positions only reads a save; its --log still may not point into a guarded folder."""
+        self.env["SFMOD_SAVES_DIR"] = SAVES
+        self.allowed("Bash", self.bash(f'sf-save-reader positions "{SAVES}\\a.sfs" --plugin Made.esm --limit 5'))
+        self.allowed("Bash", self.bash(f'sf-save-reader positions "{SAVES}\\a.sfs" --data auto --placed --json'))
+        self.refused("Bash", self.bash(f'sf-save-reader positions "{SAVES}\\a.sfs" --log "{SAVES}\\l.txt"'))
+
     def test_save_tools_never_write_into_saves(self):
         """sf-save-reader extract writes a file and sf-save-health solo --reports writes a folder: never into the saves."""
         self.env["SFMOD_SAVES_DIR"] = SAVES

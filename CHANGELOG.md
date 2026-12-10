@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-10)
 
 ### What's new
 
@@ -16,6 +16,13 @@
 - The guard's refusal text escapes control characters and cuts very long names.
 - The launcher's `--log` refuses to write into a mod, archive, script, folder, link or stream name.
 - When a `git add` can't be listed, the game-code guard now asks instead of allowing it.
+- The guard checks `sf-mod-check patch check --json` and sf-load-order's `--rules`, `--orders` and `--json` as places a tool writes.
+- The launcher's `--log` also refuses .exe and .ini files and the game's Plugins.txt and ContentCatalog.txt.
+- A damaged settings file now names its line and column.
+- The guard reads PowerShell's `` `u{hex} `` escape.
+- `sf-mod-check triage` of a Data folder written as `/c/...` in Git Bash is no longer refused.
+- A refusal of a long command keeps its reason.
+- The upload check reads `gh release ... -d` as `--draft`, so the file after it is checked (a hole in 0.2.2).
 
 ### Example
 

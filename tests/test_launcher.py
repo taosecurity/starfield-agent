@@ -96,8 +96,7 @@ class StubTests(LauncherCase):
         text = json.loads(out[0])["result"]["content"][0]["text"]
         self.assertNotIn("in the project's .claude/starfield-agent.json", text)
         self.assertIn("in your own starfield-agent.json", text)
-        self.assertIn("%APPDATA%\\starfield-agent\\", text)
-        self.assertIn("~/.config/starfield-agent/", text)
+        self.assertIn(str(self.base / "no-user-config.json"), text)   # the file the launcher really reads
         self.assertIn("can't set it", text)
 
     def test_unknown_version_gets_newest(self):
@@ -216,6 +215,36 @@ class RealToolTest(LauncherCase):
         names = sorted(t["name"] for t in replies[1]["result"]["tools"])
         self.assertEqual(names, ["papyrus_check", "papyrus_list_flag", "papyrus_lookup", "papyrus_script"])
         self.assertFalse(replies[2]["result"]["isError"], replies[2])
+
+
+class HelpTextTests(unittest.TestCase):
+    """0.3.0 leftovers (a) and (b): the help says what the order really is and names the real settings file."""
+
+    def load(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("papyrus_ref_launcher_under_test", str(LAUNCHER))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_help_says_first_one_set_is_used(self):
+        text = self.load().help_text([])
+        self.assertIn("first one set", text)
+        self.assertNotIn("first one found wins", text)
+
+    def test_help_names_the_user_file_from_the_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "mine", "starfield-agent.json")
+            old = os.environ.get("SFMOD_USER_CONFIG")
+            os.environ["SFMOD_USER_CONFIG"] = target
+            try:
+                text = self.load().help_text([])
+            finally:
+                if old is None:
+                    del os.environ["SFMOD_USER_CONFIG"]
+                else:
+                    os.environ["SFMOD_USER_CONFIG"] = old
+        self.assertIn(target, text)
 
 
 class McpConfigTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 """Start sf-papyrus-ref's MCP server for the starfield-agent plugin, or a help-only server when it is missing.
 
-Claude Code starts this file from the plugin's .mcp.json. It looks for sf-papyrus-ref in this order and uses the
-first one found:
+Claude Code starts this file from the plugin's .mcp.json. It looks for sf-papyrus-ref in this order; the first
+one set is used, even when its folder is wrong (PATH is tried after them):
 
 1. --papyrus-ref <folder> on the command line.
 2. The papyrus_ref setting, read the same way the hooks read it (hooks/sfmod_config.py): the SF_PAPYRUS_REF
@@ -98,12 +98,12 @@ def help_text(notes):
         "",
         "To add them:",
         f"1. Download the sf-papyrus-ref release zip from {DOWNLOAD} and unzip it to a folder of your choice.",
-        "2. Name that folder in one of these places (the first one found wins):",
+        "2. Name that folder in one of these places (the first one set is used, even when its folder is wrong; "
+        "PATH is tried after them):",
         "   - the SF_PAPYRUS_REF environment variable;",
         "   - the plugin's 'sf-papyrus-ref folder' option (/plugin, then starfield-agent, then configure);",
-        "   - \"papyrus_ref\" in your own starfield-agent.json (%APPDATA%\\starfield-agent\\ on Windows, "
-        "~/.config/starfield-agent/ elsewhere; the setup skill writes it). A project's "
-        ".claude/starfield-agent.json can't set it.",
+        f"   - \"papyrus_ref\" in your own starfield-agent.json ({cfg._user_config_paths()[0]}; the setup skill "
+        "writes it). A project's .claude/starfield-agent.json can't set it.",
         "   Or put the folder on PATH.",
         "3. Restart Claude Code (or run /mcp and reconnect papyrus-ref).",
         "",

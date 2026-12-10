@@ -19,7 +19,16 @@ SKILLS = ROOT / "skills"
 ALL_SKILLS = [
     "setup", "new-mod", "build-mod", "rebuild-mod", "evaluate-mod", "test-plan",
     "log-review", "release-check", "patch-day", "logging-rules", "game-code-rules", "wrap-up",
+    "load-order", "conflict-patch",
 ]
+
+# Commands each new skill must name (0.3.0).
+NEW_SKILL_COMMANDS = {
+    "load-order": ["sf-load-order.cmd", "--vortex-profile", "--mo2", "--depth heavy", "sort",
+                   "rules propose", "rules accept", "HOW-TO-APPLY.txt"],
+    "conflict-patch": ["sf-mod-check conflict", "overrides", "find", "patch --only", "--pick",
+                       "patch check", "RESULT:", "Not built"],
+}
 REQUIRED = ALL_SKILLS
 
 MAX_DESCRIPTION = 400
@@ -81,6 +90,13 @@ class SkillFiles(unittest.TestCase):
             self.assertLess(len(desc), MAX_DESCRIPTION, f"{path}: description is {len(desc)} characters")
             self.assertIn("Use ", desc, f"{path}: description should say when to use the skill")
             self.assertRegex(body, r"(?m)^1\. ", f"{path}: no numbered steps")
+
+    def test_new_skills_name_commands_and_never(self):
+        for name, words in NEW_SKILL_COMMANDS.items():
+            text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+            for word in words:
+                self.assertIn(word, text, f"skills/{name}/SKILL.md does not name {word!r}")
+            self.assertRegex(text, r"(?m)^## Never\s*$", f"skills/{name}/SKILL.md has no Never section")
 
     def test_tool_versions(self):
         versions = tool_versions()

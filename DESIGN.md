@@ -46,6 +46,8 @@ starfield-agent/
     logging-rules/SKILL.md
     game-code-rules/SKILL.md
     wrap-up/SKILL.md
+    load-order/SKILL.md
+    conflict-patch/SKILL.md
   hooks/
     hooks.json             the two PreToolUse guards
     guard_game.py          Data, saves and Plugins.txt guard
@@ -85,6 +87,8 @@ Tool versions below are the current GitHub releases, checked 2026-11-20.
 | `logging-rules` | Writing or reviewing Papyrus | `Debug.Trace` with the mod's prefix in every script; a "Show Debug Messages (PC only)" option, off by default, in the mod's own Gameplay Options group; text the player must see as a Message record with `Show()`, since `Debug` does nothing on consoles; the README says how to turn on Papyrus logging | sf-papyrus-ref 0.1.0 (lookups) | our logging rule |
 | `game-code-rules` | Any commit, release, issue, post or chat that carries code | What may be shared (format facts, symbol names, your own code) and what never may (game executables and files, official `.psc`, decompiled code, Ghidra projects); what the hook enforces and what it can't | none | our never-share-game-code rule |
 | `wrap-up` | End of a work session | Updates the project's `NOTES.md` (what changed, why, the next step), commits finished and checked work with a clear message, and says what was committed; never commits saves, game files or build output | git | our wrap-up habit |
+| `load-order` | Checking, sorting or improving a load order (0.3.0) | Asks the setup (MO2, Vortex, none), runs sf-load-order at the right depth, explains the Top 10, offers `sort` and `rules`; never applies a file or edits Plugins.txt | sf-load-order, sf-mod-check | guide chapter P1 |
+| `conflict-patch` | Which mods conflict, who wins, build or check a patch (0.3.0) | Runs `conflict`, `overrides`, `find`, `patch`, `patch check`; proposes winners and asks; never writes into Data or shares the patch | sf-mod-check | guide chapter P3 |
 
 Rules that several skills share (they live in `logging-rules`, `new-mod` and `build-mod`, written once and linked):
 

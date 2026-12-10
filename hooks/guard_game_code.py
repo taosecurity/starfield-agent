@@ -239,7 +239,17 @@ def positional(args, value_opts):
     return out
 
 
+def full_pathspec_option(a):
+    """git takes a unique shortening of a long option (--pathspec-from=x): spell the pathspec options in full."""
+    key, eq, value = a.partition("=")
+    for full, unique in (("--pathspec-from-file", "--pathspec-fr"), ("--pathspec-file-nul", "--pathspec-fi")):
+        if key.startswith(unique) and full.startswith(key):
+            return full + eq + value
+    return a
+
+
 def files_git_add(repo, args):
+    args = [full_pathspec_option(a) for a in args]
     flags = [a for a in args if a in ("-A", "--all", "-u", "--update", "-f", "--force", "--no-ignore-removal")]
     specs = positional(args, {"--chmod", "--pathspec-from-file"})
     # The list of paths in a file, and whether it is NUL-separated, go through to the dry run.
@@ -379,12 +389,20 @@ def git_global(args):
     return repo, "", []
 
 
+UNLISTED = "the guard could not list the files it would send"
+
+
 def check_command(command, cwd, settings, findings, tool=""):
     """Check the command as written, then as the shell will read it (guard_game.shell_view); one list of findings."""
     _check_command_once(command, cwd, settings, findings)
     view = shell_view(command, tool)
     if view != command:
+        as_written = len(findings.asked)
         _check_command_once(view, cwd, settings, findings)
+        # git runs the command as the shell reads it: when that view could be listed, a listing failure of the
+        # words as written (my\ dir split in two) is not a reason to ask.
+        if not any(UNLISTED in a for a in findings.asked[as_written:]):
+            findings.asked[:as_written] = [a for a in findings.asked[:as_written] if UNLISTED not in a]
     for lst in (findings.refused, findings.asked, findings.notes):
         lst[:] = list(dict.fromkeys(lst))
 
@@ -450,7 +468,7 @@ def _check_command_once(command, cwd, settings, findings):
                             check_head(git_blob_head(repo, f"{commit}:{f}"), findings, shown)
             except (RuntimeError, OSError, subprocess.SubprocessError) as e:
                 # Fail closed: files that can't be listed can't be checked, so the user decides.
-                findings.add("ask", f"git {sub}", f"the guard could not list the files it would send ({e}), so "
+                findings.add("ask", f"git {sub}", f"{UNLISTED} ({e}), so "
                              "nothing was checked")
         elif name == "gh" and gh_subcommand(args) in (
                 ("release", "create"), ("release", "upload"), ("gist", "create")):

@@ -231,7 +231,10 @@ def beside_input_reason(name, mode, args, cwd, roots):
         if skip:
             skip = False
         elif a.startswith("-"):
-            skip = "=" not in a and a.lower() in OPTIONS_WITH_VALUE
+            # argparse takes a shortened long option too (--lo for --log, --ou for --out)
+            key = a.lower()
+            skip = "=" not in a and (key in OPTIONS_WITH_VALUE or (
+                key.startswith("--") and len(key) > 2 and any(o.startswith(key) for o in OPTIONS_WITH_VALUE)))
         else:
             target = a
             break

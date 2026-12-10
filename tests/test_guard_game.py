@@ -619,6 +619,16 @@ class Release030ReviewRound1(GuardCase):
         self.allowed("Bash", self.bash(f'sf-mod-check --verbose patch check "{STEAM_DATA}\\Made.esm"'))
 
 
+class Release030ReviewRound2(GuardCase):
+    """0.3.0 code review round 2: each refused case was allowed by 6c8d81f."""
+
+    def test_triage_shortened_value_options_skipped(self):
+        folder = Release030GuardRule.guard_folder(self)
+        self.refused("Bash", self.bash(f'sf-mod-check triage --ou "" "{folder}/Mod.esm"'))
+        self.refused("Bash", self.bash(f'sf-mod-check triage --lo work.log "{folder}/Mod.esm"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check triage --lo work.log "{folder}/Mod.esm" --ou work/triage'))
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))

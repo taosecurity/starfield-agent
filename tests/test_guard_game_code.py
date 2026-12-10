@@ -374,5 +374,20 @@ class Release030ReviewRound1(CodeGuardCase):
         self.asked("git commit -m wip")
 
 
+class Release030ReviewRound2(CodeGuardCase):
+    """0.3.0 code review round 2: the escaped-space add asked on 6c8d81f; the shortened option was allowed."""
+
+    def test_add_escaped_space_path_passes(self):
+        self.write("my dir/a.txt", "plain\n")
+        self.allowed("git add my\\ dir/a.txt")
+        self.allowed('git add "my dir/a.txt"')
+
+    def test_add_shortened_pathspec_from_file(self):
+        self.write("Starfield.esm", "x")
+        self.write("list.txt", "Starfield.esm\n")
+        self.refused("git add --pathspec-from=list.txt")
+        self.refused("git add --pathspec-fr list.txt")
+
+
 if __name__ == "__main__":
     unittest.main()

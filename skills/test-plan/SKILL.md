@@ -5,7 +5,7 @@ description: Write a test plan for a Starfield mod build with sf-test-plan - ste
 
 # Test plan
 
-A test plan says what to try in the game and what should happen, in an order a player can follow with a new character. sf-test-plan 0.4.0 turns it into one HTML page the tester ticks off; its `AGENTS.md` and `FORMAT.md` have the exact format.
+A test plan says what to try in the game and what should happen, in an order a player can follow with a new character. sf-test-plan 0.5.1 turns it into one HTML page the tester ticks off; its `AGENTS.md` and `FORMAT.md` have the exact format. Before release, prove the zip you are about to ship is the one that was tested: `python -I sf_test_plan.py compare-builds <tested zip> <built zip>` (or `check-build <plan> --built <zip>`) exits 0 with an `OK:` line when the plugins, scripts and other files match (each `.ba2` is compared by what is inside it) and 1 when any file differs; report which file differs. `--pins FILE` accepts an exact pair of checksums the user has looked at and shows it as a warning.
 
 ## Steps
 

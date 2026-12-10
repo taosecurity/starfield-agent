@@ -21,7 +21,7 @@ The tester played, quit the game and ran sf-log-collector 2.2.0, which writes on
 
 3. **Unpack the zip** into a new, empty scratch folder (never into the game or a repo) and read `manifest.json` first: the game, SFSE and plugin versions, the warnings, and the skipped files. A warning such as "No Papyrus.0.log found" means Papyrus logging was off (the `logging-rules` skill says how to turn it on), so every rule will be NOT SEEN.
 
-4. **The test plan's log checks.** If the mod has a test plan (`test-plan` skill), turn the log report into marks with sf-test-plan 0.4.0:
+4. **The test plan's log checks.** If the mod has a test plan (`test-plan` skill), turn the log report into marks with sf-test-plan 0.5.1:
 
    ```
    python -I sf_test_plan.py logs "<report folder>\logcheck-....json" --plan "<Mod>.testplan.md"

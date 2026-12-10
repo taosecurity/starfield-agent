@@ -124,7 +124,7 @@ ones are missing and how to get each one. Versions are the ones the skills were 
 - [sf-pex-tools](https://github.com/taosecurity/sf-pex-tools) 0.1.0: compares compiled scripts and reads archives.
 - [sf-load-order](https://github.com/taosecurity/sf-load-order) 0.4.2: checks a load order.
 - [sf-cut-check](https://github.com/taosecurity/sf-cut-check) 0.2.2: finds cut content (optional).
-- [sf-test-plan](https://github.com/taosecurity/sf-test-plan) 0.4.0: writes test plans.
+- [sf-test-plan](https://github.com/taosecurity/sf-test-plan) 0.5.1: writes test plans.
 - [sf-papyrus-ref](https://github.com/taosecurity/sf-papyrus-ref) 0.2.5: Papyrus lookups and the MCP server.
 - [sf-patch-day](https://github.com/taosecurity/sf-patch-day) 0.5.4: checks mods after a game update.
 - [sf-log-collector](https://github.com/taosecurity/sf-log-collector) 2.2.0 and [papyrus-log-check](https://github.com/taosecurity/papyrus-log-check) 0.5.1: gather and read test logs.

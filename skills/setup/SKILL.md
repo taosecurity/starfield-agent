@@ -35,7 +35,7 @@ Finds the paths the other skills and the guard hooks need, and checks the tools.
    | sf-pex-tools 0.1.0 | `python -I pex_compare.py --version` in its folder | comparing scripts, reading archives |
    | sf-load-order 0.4.2 | `sf-load-order.cmd --version` in its folder | load order checks |
    | sf-cut-check 0.2.2 | `sf-cut-check --version` | cut-content lookups (optional) |
-   | sf-test-plan 0.4.0 | `python -I sf_test_plan.py --version` in its folder | test plans |
+   | sf-test-plan 0.5.1 | `python -I sf_test_plan.py --version` in its folder | test plans |
    | sf-papyrus-ref 0.2.5 | `python -I sf_papyrus_ref.py lookup Debug.Notification --no-local` in its folder | Papyrus lookups and the MCP server |
    | sf-patch-day 0.5.4 | `python -I sf-patch-day.py --version` in its folder | after a game update |
    | sf-log-collector 2.2.0 | `Collect-StarfieldTestLogs.ps1` exists in its folder | gathering test logs |

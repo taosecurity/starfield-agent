@@ -11,13 +11,13 @@ The tester played, quit the game and ran sf-log-collector 2.2.0, which writes on
 
 1. **Pick the right package.** The collector writes `Documents\StarfieldLogs\StarfieldLogs-<yyyyMMdd-HHmmss>-<note>.zip` (or the `-OutDir` folder the tester used). Take the newest one, and check that its time and note match the session the user described. If they don't match, ask before going on. If there is no package, tell the user how to make one (sf-log-collector's `AGENTS.md`, section 5): double-click `Collect-StarfieldTestLogs.cmd` after quitting the game, with `-IncludeSaves` or `-SavePair` when saves should be checked. `-StartSave` (or `-StartSaveName <name>`) also adds the save the test started from, as `saves\start-<name>`; the manifest's `startSave` entry says how it was picked, and the guess lands late if the tester quit to the menu first.
 
-2. **Run papyrus-log-check 0.4.2 first**, straight on the zip (it reads it in memory):
+2. **Run papyrus-log-check 0.5.1 first**, straight on the zip (it reads it in memory):
 
    ```
    python -I papyrus_log_check.py "<StarfieldLogs-....zip>" --rules "<Mod>.logrules.json" --out "<report folder>"
    ```
 
-   With several mods, repeat `--rules`, or use `--root "<projects folder>"` when each project keeps `testplan\logrules.json`. Add `--set-version "My Mod=0.9.1"` when the log is from an older build than the rule file. Start from its summary lines, then each FAIL and FLAG. **NOT SEEN means the feature wasn't tested in this session, not that it failed.** NOT LOADED means the plugin wasn't active in the package's `Plugins.txt`.
+   With several mods, repeat `--rules`, or use `--root "<projects folder>"` when each project keeps `testplan\logrules.json` (found up to three folders deep). `--out` defaults to the `out\` folder next to the script, so always pass it. `--scripts <prefix>` needs the `[hh:mm:ss]` stamp on an error line. Add `--set-version "My Mod=0.9.1"` when the log is from an older build than the rule file. Start from its summary lines, then each FAIL and FLAG. **NOT SEEN means the feature wasn't tested in this session, not that it failed.** NOT LOADED means the plugin wasn't active in the package's `Plugins.txt`.
 
 3. **Unpack the zip** into a new, empty scratch folder (never into the game or a repo) and read `manifest.json` first: the game, SFSE and plugin versions, the warnings, and the skipped files. A warning such as "No Papyrus.0.log found" means Papyrus logging was off (the `logging-rules` skill says how to turn it on), so every rule will be NOT SEEN.
 
@@ -31,7 +31,7 @@ The tester played, quit the game and ran sf-log-collector 2.2.0, which writes on
 
 5. **By hand, only where needed.** For a mod with no rule file, search the unpacked `Papyrus.0.log` for the mod's prefix (for example `[MyMod]`) and for `error` lines that name its scripts. Read the lines around each FAIL. Read the crash logs and `events.txt` in the package for crashes during the session, and say which module the crash log blames. A crash log naming a DLL is a lead, not proof.
 
-6. **Saves, if the package has them.** Run sf-save-health 0.7.4 on the newest save, against the load order from the package:
+6. **Saves, if the package has them.** Run sf-save-health 0.7.5 on the newest save, against the load order from the package:
 
    ```
    sf-save-health check "<unpacked>\saves\<save>.sfs" --plugins "<unpacked>\appdata\Plugins.txt"

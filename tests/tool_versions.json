@@ -6,14 +6,14 @@
     "sf-mod-build": "0.8.0",
     "BuildKit": "0.7.0",
     "sf-cut-check": "0.2.2",
-    "sf-load-order": "0.2.2",
+    "sf-load-order": "0.4.2",
     "sf-patch-day": "0.5.4",
     "sf-pex-tools": "0.1.0",
     "sf-papyrus-ref": "0.2.5",
-    "sf-save-health": "0.7.4",
+    "sf-save-health": "0.7.5",
     "sf-save-reader": "0.2.0",
     "sf-test-plan": "0.4.0",
     "sf-log-collector": "2.2.0",
-    "papyrus-log-check": "0.4.2"
+    "papyrus-log-check": "0.5.1"
   }
 }

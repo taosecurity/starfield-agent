@@ -38,13 +38,13 @@ A game update can stop SFSE plugins from loading and can change records, quest s
 
    Exit 0: nothing the mod uses changed. Exit 1: something changed but the mod doesn't use it, or there is a name to check by hand. Exit 2: rebuild (records, stages or functions the mod relies on changed). Add `--plugin-dir "<folder>"` when masters live in a mod manager's folder. With no baseline, say so, and take one now for the next update.
 
-4. **The load order**, with sf-load-order 0.2.2 (it finds Steam and Game Pass by itself):
+4. **The load order**, with sf-load-order 0.4.2 (it finds Steam and Game Pass by itself):
 
    ```
    .\sf-load-order.cmd --depth light
    ```
 
-   Mod Organizer 2: add `--mo2 "<MO2 instance folder>"`. Vortex: have the user export the Load Order page first, then `--vortex-loadorder "<exported file>"`. It flags patches built for an older version of a master and plugins whose masters went missing. Read `sf-load-order-report\report.txt`. Never apply a suggested order without the user agreeing.
+   Mod Organizer 2: add `--mo2 "<MO2 instance folder>"`. Vortex: have the user export the Load Order page first, then `--vortex-loadorder "<exported file>"` (Vortex's own Load Order export works). It flags patches built for an older version of a master and plugins whose masters went missing. Read `sf-load-order-report\report.txt`. Never apply a suggested order without the user agreeing.
 
 5. **Write one summary**, in this order: DLLs that won't load (and what they wait for: SFSE, the Address Library, the author), own mods that need a rebuild (with the changed records), load order problems, and what is fine. For each item, say the one next action: wait for an update, rebuild with the `build-mod` skill, or turn the mod off for now.
 

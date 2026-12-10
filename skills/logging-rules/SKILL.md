@@ -57,7 +57,7 @@ A test is only as good as what the log can prove. These rules make every mod's b
 
 1. Search its `.psc` files for `Debug.Trace` and the prefix: every script should have at least one.
 2. Search for `Debug.Notification` and `Debug.MessageBox` outside the debug helper. Each one that the player needs to see becomes a Message record.
-3. Run sf-papyrus-ref 0.2.3 on the scripts: `python -I sf_papyrus_ref.py check "<mod folder>" --allow Debug.Trace`. It lists debug-only, beta-only and latent calls. For a Creations release add `--creations` (`release-check` skill).
+3. Run sf-papyrus-ref 0.2.5 on the scripts: `python -I sf_papyrus_ref.py check "<mod folder>" --allow Debug.Trace`. It lists debug-only, beta-only and latent calls. For a Creations release add `--creations` (`release-check` skill).
 4. Check the build settings for `-release` and the README for the logging section.
 
 Report each miss with the file and line, and the fix.

@@ -29,7 +29,7 @@ The last look before a mod goes public. The agent checks and reports; the user u
    - No `.psc` sources, saves, logs, game files or build folders in the zip (`game-code-rules` skill).
 
 6. **For Bethesda Creations, also:**
-   - Check the scripts with sf-papyrus-ref 0.2.3, so calls that do nothing on consoles count as errors:
+   - Check the scripts with sf-papyrus-ref 0.2.5, so calls that do nothing on consoles count as errors:
 
      ```
      python -I sf_papyrus_ref.py check "<mod folder>" --allow Debug.Trace --creations --json

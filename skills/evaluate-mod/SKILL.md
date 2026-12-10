@@ -19,7 +19,7 @@ Read-only toward the mod and the game: nothing is installed, rebuilt or reported
    sf-mod-check triage "<download>.zip" --out "<work folder>\<ModName>\triage"
    ```
 
-   Open its `.html` report. It lists every file with its SHA-256, what the mod replaces in the game's own files, each plugin's masters, added and overridden records, ITMs, deleted records, official changes it undoes, its compiled scripts (what each calls, whether it logs) and its DLLs. Read the LOOK lines first and report them as "worth a look", never as faults. Then `sf-mod-check check <plugin> --data "<game>\Data"` for each plugin. For records worth a closer look, sf-cut-check 0.2.0's `find` and `why` (optional) say whether a record is cut content the game never uses.
+   Open its `.html` report. It lists every file with its SHA-256, what the mod replaces in the game's own files, each plugin's masters, added and overridden records, ITMs, deleted records, official changes it undoes, its compiled scripts (what each calls, whether it logs) and its DLLs. Read the LOOK lines first and report them as "worth a look", never as faults. Then `sf-mod-check check <plugin> --data "<game>\Data"` for each plugin. For records worth a closer look, sf-cut-check 0.2.2's `find` and `why` (optional) say whether a record is cut content the game never uses.
 
 4. **Overlap with the user's setup.**
    - Load order: sf-load-order 0.2.2 on the user's order with the new mod in it (`sf-load-order.cmd`, or `--mo2 "<instance>"`, or `--vortex-loadorder "<exported file>"`) reports missing masters, known clashes, archive and loose-file overlap, and record conflicts.

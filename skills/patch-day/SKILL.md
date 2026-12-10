@@ -9,7 +9,7 @@ A game update can stop SFSE plugins from loading and can change records, quest s
 
 ## Before an update (once per mod, and again after each rebuild)
 
-1. **Take a drift baseline** for each of your own mods, with sf-patch-day 0.2.2, while the old game version is still installed:
+1. **Take a drift baseline** for each of your own mods, with sf-patch-day 0.5.4, while the old game version is still installed:
 
    ```
    python -I sf-patch-day.py drift init "<MyMod.esm>" -o mods.json
@@ -28,7 +28,7 @@ A game update can stop SFSE plugins from loading and can change records, quest s
    python -I sf-patch-day.py dlls
    ```
 
-   Add `--game "<folder holding Starfield.exe>"` for an unusual install, or a Mod Organizer 2 mods folder as the path (`"%LOCALAPPDATA%\ModOrganizer\Starfield\mods"`). Exit 0 means every plugin should load; 1 means some need the Address Library, a newer SFSE or may fail; 2 means some are locked to another game version, or it is a Game Pass install (SFSE doesn't support Game Pass). For a download not installed yet, give its zip as the path. "MAY FAIL" needs an in-game test; it isn't a verdict.
+   `--json` gives the same result as data; its `pluginsFolder` field says "read", "missing" (no SFSE plugins folder, so no plugins were checked) or "not used". On Game Pass, give `--game-version <number>` yourself. Add `--game "<folder holding Starfield.exe>"` for an unusual install, or a Mod Organizer 2 mods folder as the path (`"%LOCALAPPDATA%\ModOrganizer\Starfield\mods"`). Exit 0 means every plugin should load; 1 means some need the Address Library, a newer SFSE or may fail; 2 means some are locked to another game version, or it is a Game Pass install (SFSE doesn't support Game Pass). For a download not installed yet, give its zip as the path. "MAY FAIL" needs an in-game test; it isn't a verdict.
 
 3. **Drift, for each of your own mods** with a baseline:
 

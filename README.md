@@ -238,7 +238,7 @@ A hook call the guards can't read (empty, no tool name, no command or path) is r
 
 ## Known limits
 
-- The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, a script file the command runs) can get past it.
+- The shell guard reads the command's text. A path built when the command runs (a variable, `${X:-Data}`, Bash's `$'...'` quoting, Bash's brace expansion such as `{Da,X}ta`, a script file the command runs) can get past it.
 - In Bash, a command that names a game or saves folder and has an output option with a backslash before a space is refused: put the path in quotes.
 - A stacked short flag that ends in `o` with the path attached (`-qo<path>`) isn't read as an output option; no public tool is known to take one.
 - The guard reads any shortening of a long option the way Python's argparse does, so `--d` counts as `--dest` and a few read-only commands with a short option are refused.

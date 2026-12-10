@@ -208,7 +208,7 @@ def serve_stub(notes):
 def main(argv=None):
     global _log_file
     cfg.use_utf8_stderr()
-    ap =argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--papyrus-ref", help="the folder that holds sf_papyrus_ref.py")
     ap.add_argument("--log", help="also write the launcher's messages to this file")
     ap.add_argument("--find", action="store_true", help="print what would start, then exit (0 found, 1 not)")

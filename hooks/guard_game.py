@@ -283,6 +283,12 @@ def shell_view(command, tool):
             i = uni.end()
             continue
         if quote:
+            if esc == "\\" and quote == '"' and c == "\\" and command[i + 1:i + 2] == "\n":
+                i += 2   # Bash drops a backslash-newline inside "..." too (line continuation)
+                continue
+            if esc == "\\" and quote == '"' and c == "\\" and command[i + 1:i + 3] == "\r\n":
+                i += 3
+                continue
             if esc == "\\" and quote == '"' and c == "\\" and command[i + 1:i + 2] in ('"', "\\", "$", "`"):
                 out.append(command[i:i + 2])   # Bash: \" \\ \$ \` inside "..." are escapes, not the closing quote
                 i += 2

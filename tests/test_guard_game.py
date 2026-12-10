@@ -701,6 +701,23 @@ class Release030ReviewRound5(GuardCase):
         self.refused("Bash", self.bash(f'sort -ro"{STEAM_DATA}/x" y'))
 
 
+class Release030ReviewRound6(GuardCase):
+    """0.3.0 code review round 6: a backslash-newline inside Bash double quotes was allowed by 2796c05."""
+
+    STARFIELD = "/c/Program Files (x86)/Steam/steamapps/common/Starfield"
+
+    def test_backslash_newline_inside_double_quotes_refused(self):
+        self.refused("Bash", self.bash(f'cp mod.esm "{self.STARFIELD}/Da\\\nta/"'))
+        self.refused("Bash", self.bash(f'cp mod.esm "{self.STARFIELD}/Da\\\r\nta/"'))
+        self.allowed("Bash", self.bash(f'ls "{self.STARFIELD}/Da\\\nta/"'))
+
+    def test_shell_view_of_backslash_newline_inside_double_quotes(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        self.assertEqual(guard_game.shell_view('ls "Da\\\nta"', "Bash"), 'ls "Data"')
+        self.assertEqual(guard_game.shell_view("ls 'Da\\\nta'", "Bash"), "ls 'Da\\\nta'")
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))

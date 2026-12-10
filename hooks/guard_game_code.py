@@ -388,9 +388,13 @@ def _check_command_once(command, cwd, settings, findings):
             repo = here if override is None else (override if os.path.isabs(override)
                                                   else os.path.join(here, override))
             try:
+                if sub in ("add", "commit"):
+                    # Git lists files relative to the top folder, wherever in the repo the command runs.
+                    top = git(repo, "rev-parse", "--show-toplevel").decode("utf-8", errors="replace").strip()
+                    top = top or repo
                 if sub == "add":
                     for f in files_git_add(repo, rest):
-                        check_local_file(os.path.join(repo, f), findings, names, f, reads)
+                        check_local_file(os.path.join(top, f), findings, names, f, reads)
                 elif sub == "commit":
                     for f in files_git_commit(repo, rest):
                         if check_name(f, findings, names):
@@ -398,14 +402,14 @@ def _check_command_once(command, cwd, settings, findings):
                         if f.lower().endswith(".zip"):
                             # The staged copy goes in, or the working copy with -a or a pathspec: check both.
                             check_git_zip(repo, ":" + f, findings, names, f, reads)
-                            on_disk = os.path.join(repo, f)
+                            on_disk = os.path.join(top, f)
                             if os.path.isfile(on_disk):
                                 check_zip(on_disk, findings, names, f + " (working copy)", reads)
                         elif wants_content(f) and reads[0] < MAX_CONTENT_READS:
                             reads[0] += 1
                             check_head(git_blob_head(repo, ":" + f), findings, f)
                             # With -a or a pathspec the working copy goes in, not the staged one: read both.
-                            on_disk = os.path.join(repo, f)
+                            on_disk = os.path.join(top, f)
                             if os.path.isfile(on_disk) and reads[0] < MAX_CONTENT_READS:
                                 reads[0] += 1
                                 try:

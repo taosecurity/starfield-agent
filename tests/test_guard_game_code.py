@@ -306,6 +306,31 @@ class Release030Leftovers(CodeGuardCase):
         self.write("Notes.txt", GHIDRA)
         self.asked("git commit -am wip")
 
+    def run_in_sub(self, command):
+        sub = os.path.join(self.repo, "sub")
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command},
+                   "cwd": sub}
+        proc = subprocess.run([sys.executable, "-I", str(GUARD)], input=json.dumps(payload).encode("utf-8"),
+                              capture_output=True, env=self.env, timeout=60)
+        return proc.returncode, proc.stdout.decode("utf-8", "replace")
+
+    def test_add_and_commit_from_a_subfolder(self):
+        self.write("sub/decomp.c", GHIDRA)
+        with zipfile.ZipFile(os.path.join(self.repo, "sub", "pack.zip"), "w") as z:
+            z.writestr("Data/Starfield.esm", "x")
+        self.assertEqual(self.run_in_sub("git add .")[0], 2)
+        code, out = self.run_in_sub("git add decomp.c")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "ask")
+
+    def test_commit_all_from_a_subfolder(self):
+        self.stage("sub/Notes.txt", "plain notes\n")
+        git(self.repo, "commit", "-q", "-m", "notes")
+        self.write("sub/Notes.txt", GHIDRA)
+        code, out = self.run_in_sub("git commit -am wip")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "ask")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -18,18 +18,18 @@ From source to a zip the user installs with their mod manager. The order matters
    - text the player must see is a Message record shown with `Show()`, not `Debug.Notification` or `Debug.MessageBox`;
    - no vanilla record edits unless the design needs them;
    - the plugin name is `<ModName>.esm` and doesn't end in an official plugin's name (`-ShatteredSpace.esm`, `-Constellation.esm`, `-Starfield.esm`, `-OldMars.esm`, `-SFBGS<nnn>.esm`) or start with `BlueprintShips-`;
-   - the builder uses BuildKit 0.5.0 (`PluginWriter.Write`, `IdLock` with a committed `ids.lock.json`);
+   - the builder uses BuildKit 0.7.0 (`PluginWriter.Write`, `IdLock` with a committed `ids.lock.json`);
    - the README says what the mod does, how to install and uninstall it, and how to turn on Papyrus logging (in `StarfieldCustom.ini` under `[Papyrus]`: `bEnableLogging=1`, `bEnableTrace=1`, `bLoadDebugInformation=1`; the log is `Documents\My Games\Starfield\Logs\Script\Papyrus.0.log`).
 
 ## Build
 
-4. **With sf-mod-build 0.4.1** (projects with `sfmod.json`):
+4. **With sf-mod-build 0.8.0** (projects with `sfmod.json`):
 
    ```
    sf-mod-build build
    ```
 
-   It compiles with the Creation Kit's compiler and `-optimize` (never `-release`), runs the builder, packs `<ModName> - Main.ba2` with Archive2, writes `<ModName>-<version>.zip` and runs sf-mod-check's `release` check on it. Add `--verbose` or `--log build-log.txt` to see why something failed; `sf-mod-build <step>` runs one step at a time (`compile`, `plugin`, `pack`, `zip`, `check`). Its `AGENTS.md` has every option.
+   It compiles with the Creation Kit's compiler and `-optimize` (never `-release`), runs the builder, packs `<ModName> - Main.ba2` with Archive2, writes `<ModName>-<version>.zip` and runs sf-mod-check's `release` check on it. Add `--verbose` or `--log build-log.txt` to see why something failed; `sf-mod-build <step>` runs one step at a time (`compile`, `plugin`, `pack`, `zip`, `check`). Its `AGENTS.md` has every option. Three more commands (0.8.0): `sf-mod-build compile --check-only --out .check` proves every script compiles without touching the stage or dist; `sf-mod-build repack <zip> --set <name in zip>=<file> --out <new zip>` replaces text entries (`.md`, `.txt`) of a zip that already passed its tests and proves every other entry unchanged (use it for a README fix instead of a rebuild); `sf-mod-build description --out <file>` writes the Creation Kit's plain-text Description from the FEATURES Markdown (it fails over 10,000 characters). With `"xbox": true` in `sfmod.json` the voice step also makes the Xbox and PS5 copies of voice files (needs the user's own Wwise).
 
    **Without sf-mod-build** (a project with its own build script): run that script, and make sure it compiles with `-optimize` and without `-release`, writes the plugin outside the game's `Data` folder, packs scripts into `<ModName> - Main.ba2`, and zips the plugin, the archive, the README and the license, with no `.psc` files.
 

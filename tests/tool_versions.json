@@ -3,8 +3,8 @@
   "claude_code": "2.1.330",
   "tools": {
     "sf-mod-check": "0.31.0",
-    "sf-mod-build": "0.4.1",
-    "BuildKit": "0.5.0",
+    "sf-mod-build": "0.8.0",
+    "BuildKit": "0.7.0",
     "sf-cut-check": "0.2.0",
     "sf-load-order": "0.2.2",
     "sf-patch-day": "0.2.2",

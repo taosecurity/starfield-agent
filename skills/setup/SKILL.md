@@ -30,8 +30,8 @@ Finds the paths the other skills and the guard hooks need, and checks the tools.
    | Tool | Check | Needed for |
    |---|---|---|
    | sf-mod-check 0.31.0 | `sf-mod-check --version` | checking plugins, conflicts, release zips, triage |
-   | sf-mod-build 0.4.1 | `sf-mod-build doctor` | building a mod from `sfmod.json` |
-   | BuildKit 0.5.0 | a builder's `dotnet list package` shows `Taosecurity.Starfield.BuildKit` | writing plugins with Mutagen |
+   | sf-mod-build 0.8.0 | `sf-mod-build doctor` | building a mod from `sfmod.json` |
+   | BuildKit 0.7.0 | a builder's `dotnet list package` shows `Taosecurity.Starfield.BuildKit` | writing plugins with Mutagen |
    | sf-pex-tools 0.1.0 | `python -I pex_compare.py --version` in its folder | comparing scripts, reading archives |
    | sf-load-order 0.2.2 | `sf-load-order.cmd --version` in its folder | load order checks |
    | sf-cut-check 0.2.0 | `sf-cut-check --version` | cut-content lookups (optional) |

@@ -389,5 +389,18 @@ class Release030ReviewRound2(CodeGuardCase):
         self.refused("git add --pathspec-fr list.txt")
 
 
+class Release030ReviewRound5(CodeGuardCase):
+    """0.3.0 code review round 5: gh release's -d is --draft (no value), so the file after it was allowed by 019f89e."""
+
+    def test_release_draft_short_flag_does_not_hide_the_file(self):
+        self.write("Starfield.esm", "x")
+        self.refused("gh release create v1 -d Starfield.esm")
+        self.refused("gh release create -d v1 Starfield.esm")
+        self.allowed("gh release create v1 -d MyMod.zip")
+        # gist's -d is --desc and takes a value
+        self.refused('gh gist create -d "my notes" Starfield.esm')
+        self.allowed('gh gist create -d Starfield.esm notes.txt')
+
+
 if __name__ == "__main__":
     unittest.main()

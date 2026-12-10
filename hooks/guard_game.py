@@ -138,16 +138,26 @@ PS_UNICODE_ESCAPE = re.compile(r"`u\{([0-9A-Fa-f]{1,6})\}")
 
 # Plain read-only commands that can still write a file through an option: the letters of a short-flag group that
 # write, and the long option (or a unique shortening of it, three or more characters) that writes.
-WRITING_OPTIONS = {"sort": ("o", "--output"), "tree": ("o", ""), "less": ("oO", "--log-file")}
+# For sort, the third entry lists the short flags that take no value, the only ones that may come before the o in a
+# group (-uo); any other letter ends the check, so PowerShell's sort (Sort-Object) -Property or -Top isn't read as -o.
+WRITING_OPTIONS = {"sort": ("o", "--output", "bcCdfghiMmnRrsuVz"), "tree": ("o", "", None),
+                   "less": ("oO", "--log-file", None)}
 
 
 def writes_with_option(name, arg):
     """True when a sort, tree or less argument is an output option: -o, -oFILE, a group holding o (-uo), --outp=FILE."""
-    letters, long_name = WRITING_OPTIONS[name]
+    letters, long_name, before = WRITING_OPTIONS[name]
     if arg.startswith("--"):
         key = arg.split("=", 1)[0].lower()
         return bool(long_name) and len(key) >= 3 and long_name.startswith(key)
-    return arg.startswith("-") and len(arg) > 1 and any(ch in letters for ch in arg[1:])
+    if not arg.startswith("-") or len(arg) < 2:
+        return False
+    for ch in arg[1:]:
+        if ch in letters:
+            return True
+        if before is not None and ch not in before:
+            return False
+    return False
 
 
 def has_redirect(part):
@@ -282,7 +292,7 @@ def shell_view(command, tool):
                 quote = None
             elif esc == "`" and quote == '"' and c == "`" and i + 1 < n:   # PowerShell escapes inside "..." too
                 nxt = command[i + 1]
-                if nxt.isalnum() or nxt in plain:
+                if nxt not in '"`$':   # kept before a quote, a backtick or $, so the text stays one quoted piece
                     out.pop()
                 out.append(nxt)
                 i += 1
@@ -299,7 +309,7 @@ def shell_view(command, tool):
                 i += 1
             elif nxt.isalnum() and nxt.isascii() or nxt in plain:
                 out.append(nxt)
-            elif nxt == " " and esc == "\\":
+            elif nxt == " ":   # Bash's \ and PowerShell's ` before a space both keep the word whole
                 out.append('" "')
             else:
                 out.append(c + nxt)

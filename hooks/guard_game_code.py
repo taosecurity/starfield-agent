@@ -333,14 +333,22 @@ def commits_git_push(repo, args):
 
 # --------------------------------------------------------------------------------------------- gh
 
-GH_VALUE_OPTS = {"-R", "--repo", "-t", "--title", "-n", "--notes", "-F", "--notes-file", "--target",
-                 "--discussion-category", "--notes-start-tag", "-d", "--desc", "-f", "--filename"}
+# The options that take a value, per command: release's -d is --draft (no value), gist's -d is --desc (a value).
+GH_RELEASE_VALUE_OPTS = {"-R", "--repo", "-t", "--title", "-n", "--notes", "-F", "--notes-file", "--target",
+                         "--discussion-category", "--notes-start-tag"}
+GH_GIST_VALUE_OPTS = {"-R", "--repo", "-d", "--desc", "-f", "--filename"}
+
+
+def gh_value_opts(args):
+    """The value options of the gh command in args (gist's when its first word is gist, else release's)."""
+    first = positional(args, {"-R", "--repo"})[:1]
+    return GH_GIST_VALUE_OPTS if first == ["gist"] else GH_RELEASE_VALUE_OPTS
 
 
 def gh_subcommand(args):
     """gh's first two words, wherever -R/--repo and other options sit (gh -R o/r release create, gh release -R
     o/r create), with `new` read as `create` (gh accepts it as an alias for release and gist)."""
-    sub = positional(args, GH_VALUE_OPTS)[:2]
+    sub = positional(args, gh_value_opts(args))[:2]
     if len(sub) == 2 and sub[0] in ("release", "gist") and sub[1] == "new":
         sub[1] = "create"
     return tuple(sub)
@@ -348,7 +356,7 @@ def gh_subcommand(args):
 
 def gh_files(sub, args):
     """The files a gh release or gist command would upload (args: gh's arguments, options anywhere)."""
-    pos = positional(args, GH_VALUE_OPTS)
+    pos = positional(args, gh_value_opts(args))
     if sub[0] == "release":
         pos = pos[3:]          # "release", "create|upload" and the tag
     else:

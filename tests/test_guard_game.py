@@ -675,6 +675,32 @@ class Release030ReviewRound4(GuardCase):
         self.assertIn("may only read them", err)
 
 
+class Release030ReviewRound5(GuardCase):
+    """0.3.0 code review round 5: the backtick-space cases were allowed and the sort cases refused by 019f89e."""
+
+    def test_powershell_backtick_space_in_a_saves_path_refused(self):
+        spaced = SAVES.replace("My Games", "My` Games")
+        self.refused("PowerShell", self.bash(f"Remove-Item {spaced}\\*"))
+        self.refused("PowerShell", self.bash(f'Remove-Item "{spaced}\\a.sfs"'))
+        self.refused("PowerShell", self.bash(f"sf-save-reader dump x.sfs --out {spaced}\\o.txt"))
+        self.allowed("PowerShell", self.bash(f"Get-ChildItem {spaced}"))
+
+    def test_shell_view_of_backtick_space(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        import guard_game
+        self.assertEqual(guard_game.shell_view("cd My` Games", "PowerShell"), 'cd My" "Games')
+        self.assertEqual(guard_game.shell_view('cd "My` Games"', "PowerShell"), 'cd "My Games"')
+        self.assertEqual(guard_game.shell_view('echo "a`"b"', "PowerShell"), 'echo "a`"b"')
+
+    def test_powershell_sort_parameters_are_not_output_options(self):
+        for command in (f'Get-ChildItem "{STEAM_DATA}" | sort -Property Length',
+                        f'Get-ChildItem "{STEAM_DATA}" | sort -property Length -Descending',
+                        f'Get-ChildItem "{STEAM_DATA}" | sort Length -Top 5'):
+            self.allowed("PowerShell", self.bash(command))
+        self.refused("Bash", self.bash(f'sort -uo "{STEAM_DATA}/x" y'))
+        self.refused("Bash", self.bash(f'sort -ro"{STEAM_DATA}/x" y'))
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))

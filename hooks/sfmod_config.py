@@ -230,8 +230,8 @@ def expand(text):
 
 def norm_path(path, cwd=None):
     """Normalize a path for comparison: env vars expanded, Git Bash and WSL drive forms turned into C:,
-    made absolute against cwd, links resolved where the path exists, then '..' folded, forward slashes,
-    lower case."""
+    made absolute against cwd, links and Windows short (8.3) names resolved in the part of the path that exists,
+    then '..' folded, forward slashes, lower case."""
     p = expand(path.strip().strip("'\""))
     if not p:
         return ""
@@ -241,8 +241,11 @@ def norm_path(path, cwd=None):
     is_abs = bool(re.match(r"^[a-zA-Z]:[\\/]", p)) or p.startswith(("/", "\\"))
     if not is_abs and cwd:
         p = os.path.join(cwd, p)
+    # realpath also runs on a file that doesn't exist yet: it resolves the folders above it that do exist, so a new
+    # file named through a link or a short name (STARFI~1) is compared in the same long form as the guarded folder.
+    native_abs = bool(os.path.splitdrive(p)[0]) if os.name == "nt" else p.startswith("/")
     try:
-        if os.path.exists(p):
+        if native_abs or os.path.exists(p):
             p = os.path.realpath(p)
     except (OSError, ValueError):
         pass

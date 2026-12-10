@@ -738,6 +738,51 @@ class Release030ReviewRound7(GuardCase):
         self.allowed("PowerShell", self.bash(f"Get-ChildItem {ps_form}/Data"))
 
 
+class Release030CiShortNames(GuardCase):
+    """0.3.0 CI on Windows: a new file named through a short (8.3) name or a link of a guarded folder was allowed by
+    c2eaed8, because only paths that already existed had their links and short names resolved."""
+
+    def make_guarded(self, guard_by):
+        folder = os.path.realpath(os.path.join(self.tmp.name, "Games Library", "Starfield"))
+        os.makedirs(os.path.join(folder, "Data"))
+        with open(self.user_config, "w", encoding="utf-8") as f:
+            json.dump({"game_dir": guard_by(folder)}, f)
+        return folder
+
+    @staticmethod
+    def short_name(path):
+        import ctypes
+        buf = ctypes.create_unicode_buffer(1024)
+        if not ctypes.windll.kernel32.GetShortPathNameW(path, buf, 1024) or "~" not in buf.value:
+            return None
+        return buf.value
+
+    @unittest.skipUnless(os.name == "nt", "Windows short names")
+    def test_new_file_through_a_short_name_refused(self):
+        folder = self.make_guarded(lambda f: f)
+        short = self.short_name(os.path.dirname(folder))
+        if short is None:
+            self.skipTest("this volume has no 8.3 names")
+        short = os.path.join(short, "Starfield")
+        for guard_long in (True, False):
+            with open(self.user_config, "w", encoding="utf-8") as f:
+                json.dump({"game_dir": folder if guard_long else short}, f)
+            written = short if guard_long else folder
+            self.refused("Write", {"file_path": os.path.join(written, "Data", "New.esm")})
+            self.refused("Bash", self.bash(f'cp mod.esm "{written.replace(chr(92), "/")}/Data/New.esm"'))
+            self.allowed("Bash", self.bash(f'ls "{written.replace(chr(92), "/")}/Data"'))
+
+    def test_new_file_through_a_link_refused(self):
+        folder = self.make_guarded(lambda f: f)
+        link = os.path.join(self.tmp.name, "link")
+        try:
+            os.symlink(folder, link, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("can't make a folder link here")
+        self.refused("Write", {"file_path": os.path.join(link, "Data", "New.esm")})
+        self.refused("Bash", self.bash(f'cp mod.esm "{link.replace(chr(92), "/")}/Data/New.esm"'))
+
+
 class SettingsReadProblem(unittest.TestCase):
     def test_damaged_settings_file_names_line_and_column(self):
         sys.path.insert(0, str(ROOT / "hooks"))

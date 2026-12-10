@@ -23,6 +23,7 @@
 - `sf-mod-check triage` of a Data folder written as `/c/...` in Git Bash is no longer refused.
 - A refusal of a long command keeps its reason.
 - The upload check reads `gh release ... -d` as `--draft`, so the file after it is checked (a hole in 0.2.2).
+- A new file named through a link or a Windows short name (`STARFI~1`) of a guarded folder is now refused (a hole in 0.2.2).
 
 ### Example
 

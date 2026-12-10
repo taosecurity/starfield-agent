@@ -10,7 +10,7 @@ This is the design of `starfield-agent`, a Claude Code plugin and plugin marketp
 
 After two commands, a modder using Claude Code has:
 
-- twelve skills for the jobs a Starfield mod repeats: set up, start a mod, build it, rebuild someone else's mod, evaluate a mod, write a test plan, review test logs, check a release, handle a game update, the logging rules, the never-share-game-code rules, and a wrap-up;
+- fourteen skills for the jobs a Starfield mod repeats: set up, start a mod, build it, rebuild someone else's mod, evaluate a mod, write a test plan, review test logs, check a release, handle a game update, check a load order, build a conflict patch, the logging rules, the never-share-game-code rules, and a wrap-up (load-order and conflict-patch added in 0.3.0);
 - a guard hook that stops the agent from writing into the game's `Data` folder, the saves folder or the game's `Plugins.txt`;
 - a guard hook that stops the agent from committing or releasing Bethesda's files (game plugins and archives, executables, official script sources, decompiler and Ghidra output);
 - the `sf-papyrus-ref` MCP server, so the agent looks Papyrus functions up instead of recalling them.

@@ -84,7 +84,12 @@ def _read_json(path, problems):
     except FileNotFoundError:
         return {}
     except (OSError, ValueError, RecursionError) as e:
-        problems.append(f"could not read settings file {path}: {type(e).__name__}")
+        where = ""
+        if isinstance(e, json.JSONDecodeError):
+            where = f" at line {e.lineno} column {e.colno}"
+        elif isinstance(e, OSError) and e.strerror:
+            where = f" ({e.strerror})"
+        problems.append(one_line(f"could not read settings file {path}: {type(e).__name__}{where}"))
         return {}
     if not isinstance(data, dict):
         problems.append(f"settings file {path} is not a JSON object; ignored")

@@ -595,5 +595,46 @@ class Release030OutputOptionsAndRedirects(GuardCase):
         self.allowed("Bash", self.bash(f"cat {d}/a >/dev/null 2>&1"))
 
 
+class Release030ReviewRound1(GuardCase):
+    """0.3.0 code review round 1: options that write only in one tool or mode, and two-word modes."""
+
+    def test_patch_check_json_file_is_an_output(self):
+        self.refused("Bash", self.bash(f'sf-mod-check patch check C:\\Mods\\Patch.esm --json "{STEAM_DATA}\\p.json"'))
+        self.refused("Bash", self.bash(f'sf-mod-check patch check C:\\Mods\\Patch.esm --json="{STEAM_DATA}\\p.json"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check patch check "{STEAM_DATA}\\Patch.esm" --json C:\\Mods\\p.json'))
+        # elsewhere --json is a flag, so a Data path after it is still only read
+        self.allowed("Bash", self.bash(f'sf-mod-check find 0001295A --json --data "{STEAM_DATA}"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check summary --json "{STEAM_DATA}\\Made.esm"'))
+
+    def test_sf_load_order_writing_options(self):
+        for cmd in (f'rules accept C:\\Mods\\rules-proposed.json --all --rules "{STEAM_DATA}\\rules.json"',
+                    f'keep --orders "{STEAM_DATA}\\orders"',
+                    f'rules list --rules C:\\Mods\\r.json --json "{STEAM_DATA}\\r.json"'):
+            self.refused("Bash", self.bash("sf-load-order " + cmd))
+        self.allowed("Bash", self.bash(f'sf-load-order --data "{STEAM_DATA}" --plugins-txt "{PLUGINS_TXT}"'))
+        self.allowed("Bash", self.bash(f'sf-load-order sort --data "{STEAM_DATA}" --rules C:\\Mods\\my-rules.json'))
+
+    def test_two_word_mode_words_must_be_adjacent(self):
+        self.refused("Bash", self.bash(f'sf-mod-check patch --name check --data "{STEAM_DATA}"'))
+        self.allowed("Bash", self.bash(f'sf-mod-check --verbose patch check "{STEAM_DATA}\\Made.esm"'))
+
+
+class SettingsReadProblem(unittest.TestCase):
+    def test_damaged_settings_file_names_line_and_column(self):
+        sys.path.insert(0, str(ROOT / "hooks"))
+        try:
+            import sfmod_config
+        finally:
+            sys.path.pop(0)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "starfield-agent.json")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write('{\n  "game_dir": "C:/Games",\n}\n')
+            problems = []
+            self.assertEqual(sfmod_config._read_json(path, problems), {})
+            self.assertEqual(len(problems), 1)
+            self.assertRegex(problems[0], r"JSONDecodeError at line [23] column \d+$")
+
+
 if __name__ == "__main__":
     unittest.main()

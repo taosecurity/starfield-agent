@@ -244,6 +244,9 @@ def files_git_add(repo, args):
     specs = positional(args, {"--chmod", "--pathspec-from-file"})
     # The list of paths in a file, and whether it is NUL-separated, go through to the dry run.
     for i, a in enumerate(args):
+        if a == "--pathspec-from-file=-" or (a == "--pathspec-from-file" and args[i + 1:i + 2] == ["-"]):
+            # The list comes from standard input, which the guard can't see: the caller asks.
+            raise RuntimeError("the file list comes from standard input, which the guard can't read")
         if a.startswith("--pathspec-from-file="):
             flags.append(a)
         elif a == "--pathspec-from-file" and i + 1 < len(args):
@@ -324,20 +327,17 @@ GH_VALUE_OPTS = {"-R", "--repo", "-t", "--title", "-n", "--notes", "-F", "--note
                  "--discussion-category", "--notes-start-tag", "-d", "--desc", "-f", "--filename"}
 
 
-def gh_normalize(args):
-    """gh's arguments with leading -R/--repo options dropped (they come before the subcommand too) and
-    `new` read as `create` (gh accepts it as an alias for release and gist)."""
-    i = 0
-    while i < len(args) and args[i].startswith("-"):
-        i += 2 if args[i] in ("-R", "--repo") else 1
-    args = list(args[i:])
-    if len(args) >= 2 and args[0] in ("release", "gist") and args[1] == "new":
-        args[1] = "create"
-    return args
+def gh_subcommand(args):
+    """gh's first two words, wherever -R/--repo and other options sit (gh -R o/r release create, gh release -R
+    o/r create), with `new` read as `create` (gh accepts it as an alias for release and gist)."""
+    sub = positional(args, GH_VALUE_OPTS)[:2]
+    if len(sub) == 2 and sub[0] in ("release", "gist") and sub[1] == "new":
+        sub[1] = "create"
+    return tuple(sub)
 
 
 def gh_files(sub, args):
-    """The files a gh release or gist command would upload. args starts with the subcommand words."""
+    """The files a gh release or gist command would upload (args: gh's arguments, options anywhere)."""
     pos = positional(args, GH_VALUE_OPTS)
     if sub[0] == "release":
         pos = pos[3:]          # "release", "create|upload" and the tag
@@ -391,7 +391,7 @@ def check_command(command, cwd, settings, findings, tool=""):
 
 def _check_command_once(command, cwd, settings, findings):
     names = PapyrusNames(settings, cwd)
-    reads = [0]
+    reads, disk_reads = [0], [0]
     parts, _ = split_command(command)
     here = cwd
     for part in parts:
@@ -427,9 +427,10 @@ def _check_command_once(command, cwd, settings, findings):
                             reads[0] += 1
                             check_head(git_blob_head(repo, ":" + f), findings, f)
                             # With -a or a pathspec the working copy goes in, not the staged one: read both.
+                            # The working copy has its own budget, so it never crowds out the staged copies.
                             on_disk = os.path.join(top, f)
-                            if os.path.isfile(on_disk) and reads[0] < MAX_CONTENT_READS:
-                                reads[0] += 1
+                            if os.path.isfile(on_disk) and disk_reads[0] < MAX_CONTENT_READS:
+                                disk_reads[0] += 1
                                 try:
                                     with open(on_disk, "rb") as fh:
                                         check_head(fh.read(HEAD_BYTES), findings, f + " (working copy)")
@@ -451,11 +452,14 @@ def _check_command_once(command, cwd, settings, findings):
                 # Fail closed: files that can't be listed can't be checked, so the user decides.
                 findings.add("ask", f"git {sub}", f"the guard could not list the files it would send ({e}), so "
                              "nothing was checked")
-        elif name == "gh" and len(args := gh_normalize(args)) >= 2 and (args[0], args[1]) in (
+        elif name == "gh" and gh_subcommand(args) in (
                 ("release", "create"), ("release", "upload"), ("gist", "create")):
-            for f in gh_files((args[0], args[1]), args):
+            for f in gh_files(gh_subcommand(args), args):
                 for path, shown in expand_files(f, here):
                     check_local_file(path, findings, names, shown, reads)
+    if reads[0] >= MAX_CONTENT_READS or disk_reads[0] >= MAX_CONTENT_READS:
+        findings.notes.append(f"the guard reads the first lines of at most {MAX_CONTENT_READS} text files per "
+                              "command; any more were checked by name only")
     if names.missing_used:
         findings.notes.append("sf-papyrus-ref is not installed, so .psc files were checked by folder only")
 
@@ -481,8 +485,8 @@ def main():
         raise
     except Exception as e:  # fail closed
         cfg.log("game-code guard", f"error {type(e).__name__}: {e}; refused")
-        sys.stderr.write(f"starfield-agent game-code guard: could not check this command ({type(e).__name__}: "
-                         f"{e}), so it was refused. Please report it at "
+        sys.stderr.write("starfield-agent game-code guard: could not check this command "
+                         f"({cfg.one_line(f'{type(e).__name__}: {e}')}), so it was refused. Please report it at "
                          "https://github.com/taosecurity/starfield-agent/issues.\n")
         sys.exit(2)
 

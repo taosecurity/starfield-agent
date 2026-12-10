@@ -47,7 +47,7 @@ def say(text):
 
 
 NEVER_LOG_EXTENSIONS = {".esm", ".esp", ".esl", ".ba2", ".zip", ".7z", ".rar", ".strings", ".dlstrings", ".ilstrings",
-                        ".pex", ".psc", ".dll"}
+                        ".pex", ".psc", ".dll", ".exe", ".ini"}
 
 
 def log_path_problem(path):
@@ -58,7 +58,10 @@ def log_path_problem(path):
     if os.name == "nt":
         name = name.rstrip(". ")  # Windows drops trailing dots and spaces when it opens a file
     if os.path.splitext(name.split(":")[0])[1].lower() in NEVER_LOG_EXTENSIONS:
-        return "is a plugin, archive or script file name"
+        return "is a plugin, archive, script, program or settings file name"
+    guarded = cfg.guarded_reason(cfg.norm_path(full), [])
+    if guarded:
+        return "is in a guarded place (" + guarded + ")"
     if ":" in name:
         return "names a file stream"
     if os.path.isdir(path):
@@ -219,7 +222,8 @@ def main(argv=None):
         try:
             _log_file = open(args.log, "a", encoding="utf-8")
         except OSError as e:
-            print(f"papyrus-ref launcher: could not open the log file {args.log}: {e}", file=sys.stderr)
+            print("papyrus-ref launcher: could not open the log file " + cfg.one_line(f"{args.log}: {e}", 600),
+                  file=sys.stderr)
 
     cmd, notes = find_tool(args.papyrus_ref)
     for n in notes:

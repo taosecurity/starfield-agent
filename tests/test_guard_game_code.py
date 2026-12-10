@@ -349,5 +349,30 @@ class Release030Leftovers(CodeGuardCase):
         self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "ask")
 
 
+class Release030ReviewRound1(CodeGuardCase):
+    """0.3.0 code review round 1: each case below was allowed by aab9ecf."""
+
+    def test_gh_repo_option_after_release(self):
+        self.write("Starfield.esm", "x")
+        self.refused("gh release -R owner/repo create v1 Starfield.esm")
+        self.refused("gh release --repo owner/repo upload v1 Starfield.esm")
+        self.refused("gh gist --repo=owner/repo new Starfield.esm")
+        self.allowed("gh release -R owner/repo create v1 MyMod.zip")
+
+    def test_add_pathspec_from_stdin_asks(self):
+        self.write("Starfield.esm", "x")
+        self.asked("git add --pathspec-from-file=-")
+        self.asked("git add --pathspec-from-file -")
+
+    def test_working_copy_reads_do_not_crowd_out_staged_copies(self):
+        # 200 committed text files whose working copies exist, then a staged decompiler dump at the end:
+        # the staged dump is still read (aab9ecf spent two reads per file and stopped at file 150).
+        for i in range(200):
+            self.write(f"notes/n{i:03}.txt", "plain\n")
+        git(self.repo, "add", "notes")
+        self.stage("notes/zz-decomp.c", GHIDRA)
+        self.asked("git commit -m wip")
+
+
 if __name__ == "__main__":
     unittest.main()

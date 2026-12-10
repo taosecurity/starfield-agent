@@ -257,5 +257,23 @@ class McpConfigTests(unittest.TestCase):
         self.assertEqual(server["args"][-1], "${CLAUDE_PLUGIN_ROOT}/mcp/papyrus_ref_launcher.py")
 
 
+class LogPathTests(LauncherCase):
+    """0.3.0 review round 1: --log refuses program and settings files and the game's own load-order files."""
+
+    def test_log_refuses_programs_settings_and_game_files(self):
+        game = self.base / "Someone" / "AppData" / "Local" / "Starfield"
+        game.mkdir(parents=True)
+        for target in (game / "Plugins.txt", game / "ContentCatalog.txt", self.base / "tool.exe",
+                       self.base / "StarfieldCustom.ini"):
+            target.write_text("keep me\n", encoding="utf-8")
+            code, _, err = self.run_launcher([], self.env(), ["--find", "--log", str(target)])
+            self.assertEqual(code, 2, err)
+            self.assertIn("refused --log", err)
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep me\n")
+        code, _, err = self.run_launcher([], self.env(), ["--find", "--log", str(self.base / "launcher.log")])
+        self.assertIn(code, (0, 1), err)
+        self.assertTrue((self.base / "launcher.log").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

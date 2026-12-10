@@ -49,7 +49,7 @@ READ_ONLY_TOOLS = {
     # `sf-save-reader extract <save> <out.bin>` writes its second file, so it is not listed
     "sf-save-reader": {"dump", "walk", "records", "quests", "compare", "positions", "--version", "--help", "-h"},
     "sf-cut-check": {"find", "scan", "why", "--version", "--help", "-h"},
-    "sf-load-order": None,
+    "sf-load-order": None,   # its writing options (rules accept's --rules, keep's --orders, --json) are below
     "sf-patch-day": {"dlls", "drift", "--version", "--help", "-h"},
     # sf-pex-tools' own commands (pex_compare.py, ba2_extract.py); `ba2_extract.py extract` writes, so it is not listed
     "pex-compare": {"compare", "dump", "--version", "--help", "-h"},
@@ -62,6 +62,12 @@ READ_ONLY_TOOLS = {
 # Options whose value is where a command writes. A read-only command may read a guarded path, never write to one.
 OUTPUT_OPTIONS = {"--out", "-o", "--output", "--log", "--report", "--reports", "--state", "--dest", "--to", "--save",
                   "-outfile", "--json-out", "--html", "--csv"}
+# Options that write a file only in one tool or mode: "*" means every mode of that tool. Elsewhere --json is a flag.
+TOOL_OUTPUT_OPTIONS = {
+    "sf-mod-check": {"patch check": {"--json"}},
+    # rules accept writes --rules, keep copies into --orders, and each rules command writes --json FILE
+    "sf-load-order": {"*": {"--json", "--rules", "--orders"}},
+}
 # Shell words that change files no matter what follows (checked so the message can name them).
 WRITERS_PS = re.compile(r"\b(out-file|set-content|add-content|tee-object|new-item|copy-item|move-item|"
                         r"remove-item|rename-item|clear-content)\b", re.I)
@@ -163,12 +169,15 @@ def words(part):
     return out
 
 
-def output_option(key):
+def output_option(key, extra=()):
     """True when an option names where a command writes. Python's argparse also takes any unique shortening of
     a long option (--lo for --log, --ou for --out), so a long option that starts one of OUTPUT_OPTIONS counts,
-    and so does any option named --out... (--out-dir, --outdir, --output-dir)."""
+    and so does any option named --out... (--out-dir, --outdir, --output-dir). `extra` holds the options that
+    write only in this tool or mode (TOOL_OUTPUT_OPTIONS)."""
     key = key.lower()
     if key in OUTPUT_OPTIONS or key.startswith("--out"):
+        return True
+    if key in extra or (key.startswith("--") and len(key) > 2 and any(o.startswith(key) for o in extra)):
         return True
     if key in ("--json",):   # a real flag of its own (sf-papyrus-ref check --json), not a shortened --json-out
         return False
@@ -304,18 +313,20 @@ def part_is_read_only(part, cwd, roots):
     if name in READ_ONLY_TOOLS:
         modes = READ_ONLY_TOOLS[name]
         first = next((a for a in args if not a.startswith("-") or a in ("--version", "--help", "-h")), "")
+        # two-word modes ("ba2 find") are the first non-option word and the word right after it
+        pos = next((i for i, a in enumerate(args) if not a.startswith("-")), len(args))
+        two = " ".join(a.lower() for a in args[pos:pos + 2])
         if modes is not None:
-            # two-word modes ("ba2 find") match the first two non-option words joined by a space
-            plain = [a.lower() for a in args if not a.startswith("-")]
-            two = " ".join(plain[:2])
             if first.lower() not in modes and two not in modes:
                 return f"`{(name + ' ' + first).strip()}` is not one of its read-only modes"
             if first.lower() not in modes:
                 first = two
+        by_mode = TOOL_OUTPUT_OPTIONS.get(name, {})
+        extra = by_mode.get("*", set()) | by_mode.get(two, set())
         last_out = ""
         for idx, a in enumerate(args):
             key, inline = option_and_value(a)
-            if output_option(key):
+            if output_option(key, extra):
                 if "\\ " in unquoted:
                     return ("it has an output option and a backslash before a space, which the guard can't read "
                             "the same way in every shell; put paths with spaces in quotes instead")
@@ -483,7 +494,7 @@ def main():
     except SystemExit:
         raise
     except Exception as e:  # fail closed: a guard that can't read the call refuses it
-        sys.stderr.write(f"starfield-agent guard: could not check this call ({type(e).__name__}: {e}), so it "
+        sys.stderr.write(f"starfield-agent guard: could not check this call ({cfg.one_line(f'{type(e).__name__}: {e}')}), so it "
                          "was refused. Please report this at https://github.com/taosecurity/starfield-agent/issues "
                          "with the command; to work without the guard meanwhile, run /plugin and disable "
                          "starfield-agent.\n")

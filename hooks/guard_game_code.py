@@ -242,11 +242,17 @@ def positional(args, value_opts):
 def files_git_add(repo, args):
     flags = [a for a in args if a in ("-A", "--all", "-u", "--update", "-f", "--force", "--no-ignore-removal")]
     specs = positional(args, {"--chmod", "--pathspec-from-file"})
-    try:
-        out = git(repo, "add", "--dry-run", *flags, "--", *specs).decode("utf-8", errors="replace")
-        return [m.group(1) for m in re.finditer(r"^add '(.+)'$", out, re.M)]
-    except (RuntimeError, OSError, subprocess.SubprocessError):
-        return specs
+    # The list of paths in a file, and whether it is NUL-separated, go through to the dry run.
+    for i, a in enumerate(args):
+        if a.startswith("--pathspec-from-file="):
+            flags.append(a)
+        elif a == "--pathspec-from-file" and i + 1 < len(args):
+            flags.extend([a, args[i + 1]])
+        elif a == "--pathspec-file-nul":
+            flags.append(a)
+    # A dry run that fails raises, so the caller asks instead of guessing from the raw pathspecs.
+    out = git(repo, "add", "--dry-run", *flags, "--", *specs).decode("utf-8", errors="replace")
+    return [m.group(1) for m in re.finditer(r"^add '(.+)'$", out, re.M)]
 
 
 def files_git_commit(repo, args):
@@ -316,6 +322,18 @@ def commits_git_push(repo, args):
 
 GH_VALUE_OPTS = {"-R", "--repo", "-t", "--title", "-n", "--notes", "-F", "--notes-file", "--target",
                  "--discussion-category", "--notes-start-tag", "-d", "--desc", "-f", "--filename"}
+
+
+def gh_normalize(args):
+    """gh's arguments with leading -R/--repo options dropped (they come before the subcommand too) and
+    `new` read as `create` (gh accepts it as an alias for release and gist)."""
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        i += 2 if args[i] in ("-R", "--repo") else 1
+    args = list(args[i:])
+    if len(args) >= 2 and args[0] in ("release", "gist") and args[1] == "new":
+        args[1] = "create"
+    return args
 
 
 def gh_files(sub, args):
@@ -433,7 +451,7 @@ def _check_command_once(command, cwd, settings, findings):
                 # Fail closed: files that can't be listed can't be checked, so the user decides.
                 findings.add("ask", f"git {sub}", f"the guard could not list the files it would send ({e}), so "
                              "nothing was checked")
-        elif name == "gh" and len(args) >= 2 and (args[0], args[1]) in (
+        elif name == "gh" and len(args := gh_normalize(args)) >= 2 and (args[0], args[1]) in (
                 ("release", "create"), ("release", "upload"), ("gist", "create")):
             for f in gh_files((args[0], args[1]), args):
                 for path, shown in expand_files(f, here):

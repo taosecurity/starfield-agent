@@ -306,6 +306,23 @@ class Release030Leftovers(CodeGuardCase):
         self.write("Notes.txt", GHIDRA)
         self.asked("git commit -am wip")
 
+    def test_gh_repo_option_and_new_alias(self):
+        self.write("Starfield.esm", "x")
+        self.refused("gh release new v1 Starfield.esm")
+        self.refused("gh -R owner/repo release upload v1 Starfield.esm")
+        self.refused("gh --repo owner/repo gist new Starfield.esm")
+        self.allowed("gh -R owner/repo release create v1 MyMod.zip")
+
+    def test_add_pathspec_from_file(self):
+        with zipfile.ZipFile(os.path.join(self.repo, "pack.zip"), "w") as z:
+            z.writestr("Data/Starfield.esm", "x")
+        self.write("list.txt", "pack.zip\n")
+        self.refused("git add --pathspec-from-file=list.txt")
+        self.refused("git add --pathspec-from-file list.txt")
+
+    def test_add_that_cannot_be_listed_asks(self):
+        self.asked("git add no-such-file.txt")
+
     def run_in_sub(self, command):
         sub = os.path.join(self.repo, "sub")
         payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command},

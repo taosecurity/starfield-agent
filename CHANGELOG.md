@@ -11,7 +11,7 @@
 
 ### Example
 
-After a triage of a mod that replaces a game menu, a summary of what sf-mod-check prints looks like this:
+After a triage of a mod that ships a menu file the game also has, a summary of what sf-mod-check prints looks like this (the file name is made up):
 
     interface\mymodmenu.swf: a menu file, the same size as the game's copy at that path, 8 bytes differ.
     Network names: none the game's copy lacks. Nothing new.

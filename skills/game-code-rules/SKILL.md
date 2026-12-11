@@ -21,13 +21,14 @@ Bethesda's code and files belong to Bethesda. Sharing them in a repo, a release,
 3. Decompiled code of any kind: decompiled `.pex` scripts, decompiled game functions, pseudocode pasted from a decompiler.
 4. Ghidra or IDA projects and databases of the game (`*.gpr`, `*.rep`, `*.i64`), and anything exported from them other than symbol names.
 5. Caches made from Bethesda's sources, such as sf-papyrus-ref 0.2.5's local cache from `build-local`.
-6. Saves and logs of other people, and your own only after reading them for names and paths.
+6. sf-mod-check triage reports (`*-triage.html`, `*-triage.txt`, `*-triage.json`): since 0.32.0 they quote lines and names from the game's own files. Keep them outside any repo.
+7. Saves and logs of other people, and your own only after reading them for names and paths.
 
 ## Steps before a commit, release or post
 
 1. List what goes up: `git status` and `git diff --cached --name-only` for a commit, the zip's contents for a release, the text for a post.
 2. Check each file against "Never shared". For a `.psc`, ask: did the user write it? A file with an official script's name (check with `python -I sf_papyrus_ref.py script <name>`) or one copied from the Creation Kit's sources is not theirs.
-3. Add the game's files and build output to `.gitignore` (`*.esm` from the game, `*.ba2`, `*.sfs`, `*.gpr`, `*.rep`, `Scripts/Source/Base/`), so they can't be added by accident.
+3. Add the game's files and build output to `.gitignore` (`*.esm` from the game, `*.ba2`, `*.sfs`, `*.gpr`, `*.rep`, `Scripts/Source/Base/`, `*-triage.html`, `*-triage.txt`, `*-triage.json`), so they can't be added by accident.
 4. When explaining how the game works, describe it in your own words and name functions; don't paste decompiled code. If the user asks for decompiled code to be shared, say why it can't be and offer a written description instead.
 
 ## What the hook does, and what it can't

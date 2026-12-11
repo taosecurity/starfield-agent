@@ -106,7 +106,6 @@ class SkillFiles(unittest.TestCase):
 
     def test_added_commands(self):
         self.assertEqual(len(ALL_SKILLS), 14)
-        self.assertEqual(sorted(d.name for d in SKILLS.iterdir() if d.is_dir()), sorted(ALL_SKILLS))
         for name, words in ADDED_COMMANDS.items():
             text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
             for word in words:

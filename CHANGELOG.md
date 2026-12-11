@@ -13,8 +13,8 @@
 
 After a triage of a mod that replaces a game menu, a summary of what sf-mod-check prints looks like this:
 
-    interface\missionmenu.swf: SWF version 12, same size as the game's copy, 8 bytes differ.
-    Network names: URLLoader, URLRequest, which the game's copy has too. Nothing new.
+    interface\mymodmenu.swf: a menu file, the same size as the game's copy at that path, 8 bytes differ.
+    Network names: none the game's copy lacks. Nothing new.
 
 ### Fixed
 

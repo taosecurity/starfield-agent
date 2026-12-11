@@ -16,10 +16,10 @@ Read-only toward the mod and the game: nothing is installed, rebuilt or reported
 3. **First evaluation.** Run sf-mod-check 0.32.0's triage on the archive:
 
    ```
-   sf-mod-check triage "<download>.zip" --game "<game folder>" --out "<work folder>\<ModName>\triage"
+   sf-mod-check triage "<download>.zip" --game "<game>" --out "<work folder>\<ModName>\triage"
    ```
 
-   Leave `--game` out only for a normal Steam install. Without it, an install elsewhere (Game Pass, another Steam library) is not found. Then the Menu files section prints "not compared: no game found" for each file, and the Replaces vanilla section prints one NOTE that nothing was compared and lists no replaced files. Report both as not checked: an empty Replaces vanilla section then does not mean the mod replaces nothing, and an uncompared menu is never "the same as the game's copy".
+   `<game>` is the folder that holds Starfield.exe (the `game_dir` setting; the Data folder is accepted too). Leave `--game` out only for a normal Steam install. Without it, an install elsewhere (Game Pass, another Steam library) is not found. Then the Menu files section prints "not compared: no game found" for each file, and the Replaces vanilla section prints one NOTE that nothing was compared and lists no replaced files. Report both as not checked: an empty Replaces vanilla section then does not mean the mod replaces nothing, and the Plugins and Scripts sections then also skip their game comparison (ITMs, official changes undone, unused masters, missing scripts), so report those as not checked, never as none; an uncompared menu is never "the same as the game's copy".
 
    Open its `.html` report. It lists every file with its SHA-256, what the mod replaces in the game's own files, each plugin's masters, added and overridden records, ITMs, deleted records, official changes it undoes, its compiled scripts (what each calls, whether it logs) and its DLLs. Read the LOOK lines first and report them as "worth a look", never as faults. Then `sf-mod-check check <plugin> --data "<game>\Data"` for each plugin. For records worth a closer look, sf-cut-check 0.2.2's `find` and `why` (optional) say whether a record is cut content the game never uses.
 

@@ -32,8 +32,8 @@ NEW_SKILL_COMMANDS = {
 # Commands that older skills gained in 0.4.0 (sf-mod-check 0.32.0).
 ADDED_COMMANDS = {
     "evaluate-mod": ["ba2 find", "<- wins", "Menu files (SWF)", "not checked", "URLLoader", "not traced",
-                     "Replaces vanilla"],
-    "rebuild-mod": ["sf-mod-check edit", "--drop-master", "--set-light", "--set-text", "RESULT: KEPT"],
+                     "Replaces vanilla", "--game"],
+    "rebuild-mod": ["sf-mod-check edit", "--drop-master", "--set-light", "--set-text", "RESULT: KEPT", "--masters-dir"],
 }
 REQUIRED = ALL_SKILLS
 

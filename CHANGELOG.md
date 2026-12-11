@@ -7,7 +7,7 @@
 - The `evaluate-mod` skill now teaches `sf-mod-check ba2 find` (which archive or loose file supplies a game file, and which copy the game uses).
 - The `evaluate-mod` skill now teaches two new sections of `sf-mod-check triage`: what each replaced game file changes and which records name it (the asset reach), and the menu-file (SWF) section, which compares a mod's menu to the game's copy and flags network names the game's copy lacks. It says a menu file over the 64 MB limit is "not checked", not clean.
 - The `rebuild-mod` skill now teaches `sf-mod-check edit` (drop an unused master, set the light flag or replace one line of text, with three proofs before the new file is kept).
-- The skills now name sf-mod-check 0.32.0 (the new triage sections need it; the other commands in the skills work as before). The README, `setup` skill and the version test follow.
+- The skills now name sf-mod-check 0.32.0 (the new triage sections need it; `ba2 find` needs 0.27.0 and `edit` 0.25.0, and the other commands in the skills work as before). The README, `setup` skill and the version test follow.
 
 ### Example
 

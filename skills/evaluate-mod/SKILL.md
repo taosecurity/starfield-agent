@@ -16,8 +16,10 @@ Read-only toward the mod and the game: nothing is installed, rebuilt or reported
 3. **First evaluation.** Run sf-mod-check 0.32.0's triage on the archive:
 
    ```
-   sf-mod-check triage "<download>.zip" --out "<work folder>\<ModName>\triage"
+   sf-mod-check triage "<download>.zip" --game "<game folder>" --out "<work folder>\<ModName>\triage"
    ```
+
+   Leave `--game` out only for a normal Steam install. Without it, an install elsewhere (Game Pass, another Steam library) is not found, and the two new sections below print "not compared: no game found"; report that as not checked, never as the same as the game's copy.
 
    Open its `.html` report. It lists every file with its SHA-256, what the mod replaces in the game's own files, each plugin's masters, added and overridden records, ITMs, deleted records, official changes it undoes, its compiled scripts (what each calls, whether it logs) and its DLLs. Read the LOOK lines first and report them as "worth a look", never as faults. Then `sf-mod-check check <plugin> --data "<game>\Data"` for each plugin. For records worth a closer look, sf-cut-check 0.2.2's `find` and `why` (optional) say whether a record is cut content the game never uses.
 
@@ -30,7 +32,7 @@ Read-only toward the mod and the game: nothing is installed, rebuilt or reported
    - Load order: sf-load-order 0.4.2 on the user's order with the new mod in it (`sf-load-order.cmd`, or `--mo2 "<instance>"`, or `--vortex-loadorder "<exported file>"`, Vortex's own Load Order export works; `from-save "<save>.sfs"` builds the order a save was made with) reports missing masters, known clashes, archive and loose-file overlap, and record conflicts.
    - Record conflicts in detail: `sf-mod-check conflict` (or `--plugins "<Plugins.txt>"`). `sf-mod-check overrides` lists the records more than one mod changes (`--type DIAL,INFO` narrows it); `sf-mod-check find <EditorID>` shows who wins one record.
    - A downloaded mod, before installing: `sf-mod-check summary "<download>.zip"` (what it adds and changes), `sf-mod-check text "<download>.zip"` (the player-facing text), `sf-mod-check cell <cell EditorID> --plugin "<download>.zip"` (what is in a cell) and `sf-mod-check voice-lines <plugin>` (its voiced lines). Archives (zip, 7z) work as input. These only read.
-   - Which archive or loose file supplies a game file, and which copy wins: `sf-mod-check ba2 find "<pattern>"` (a file name as the game sees it, or a glob such as `"meshes\mymod\*.nif"`; quote it; `--max <n>` limits the list; `--archives "<mod's Data folder>"` also searches a downloaded mod's archives before it is installed). It marks the copy the game uses with `<- wins`: a loose file beats every archive, and a later archive beats an earlier one, but a loose file only replaces an archived copy when the INI sets `bInvalidateOlderFiles=1` and `sResourceDataDirsFinal=` (a `note:` line says when it may not). Exit 0 means a file matched, 1 none, 2 it could not run. It only reads.
+   - Which archive or loose file supplies a game file, and which copy wins: `sf-mod-check ba2 find "<pattern>"` (a file name as the game sees it, or a glob such as `"meshes\mymod\*.nif"`; quote it; `--max <n>` limits the list; `--archives "<folder>"` also searches the `.ba2` files directly inside one folder, for example an unpacked mod's folder, before it is installed; it needs the folder that holds the archives, not the zip and not a parent folder). It marks the copy the game uses with `<- wins`: a loose file beats every archive, and a later archive beats an earlier one, but a loose file only replaces an archived copy when the INI sets `bInvalidateOlderFiles=1` and `sResourceDataDirsFinal=` (a `note:` line says when it may not). Exit 0 means a file matched, 1 none, 2 it could not run. It only reads.
    - The user's own mods: which of their projects use records, scripts or files from this mod.
    - Permissions: the mod page's permission terms, and any `PERMISSION.md` the user already holds.
 

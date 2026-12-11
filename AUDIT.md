@@ -1,5 +1,12 @@
 # starfield-agent: audits
 
+## Release review of 0.4.0 (2026-12-11)
+
+- Two reviews ran on v0.3.0..fd6307c, both on Opus through ToolReviews\run_reviews.py: a code review at high effort and a security review. The diff holds only Markdown skill text, manifests, version strings and tests, with no hook or tool code. Skill Markdown that instructs an AI counts as code for the review.
+- The security review ran 10 times and found nothing every time: the new text teaches only reading commands (`ba2 find`, `triage`) and `edit`, which the guard still refuses to write into the game's folders, and it adds rules that keep triage reports (which quote the game's own files) out of git.
+- The code review took 10 rounds, all on how true and complete the new skill text is against sf-mod-check 0.32.0. Findings fixed: no `--game` for Game Pass or other Steam libraries (round 1, with the matching no-game wording in rounds 2 to 4); `edit` needing `--masters-dir` there and its link back to the build (round 1); triage reports quoting game files, so they stay out of git and out of the mod's version folder (rounds 4 to 8); the old `--out`-less rebuild triage commands (round 4); ba2 find options, `--archives` limits and the loose-file rule (rounds 2, 5 and 8); the light-flag, one-master and record-name notes for `edit` (round 9). Round 10 found two nits only, so it was clean on fd6307c, which is what shipped.
+- Not fixed (nits, kept as next steps): `ba2 find --archives` does not search loose files; "URLLoader and URLRequest are normal" should say only in a copy of a game menu that also has them; the DESIGN.md skill table still shows sf-mod-check 0.9.0 and omits the new commands.
+
 ## Release review of 0.3.0 (2026-12-10)
 
 - Two reviews ran on the changes from v0.2.2 to the release, both on Opus: a code review at high effort and a security review.

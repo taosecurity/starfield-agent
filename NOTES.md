@@ -276,3 +276,7 @@ When the wrap-up is done, rename everything in one pass:
 ## 0.2.2 released
 
 0.2.2 released on 2026-12-03: main pushed (892ab9b), annotated tag v0.2.2 pushed, GitHub release v0.2.2 created with the CHANGELOG 0.2.2 section (https://github.com/taosecurity/starfield-agent/releases/tag/v0.2.2), no assets. Code review covered 58afbd6 and security review fdc7e7a; later commits are docs only.
+
+## 0.4.0 released
+
+0.4.0 released on 2026-12-11: main pushed (fd6307c), annotated tag v0.4.0 pushed, GitHub release v0.4.0 made by CI from the CHANGELOG section. It teaches `ba2 find` and the two new sf-mod-check 0.32.0 triage sections (asset reach and menu files, SWF) in evaluate-mod, `edit` in rebuild-mod, and names sf-mod-check 0.32.0 everywhere (the version test needs every mention to agree, so the whole plugin moved to 0.32.0; `ba2 find` needs 0.27.0 and `edit` 0.25.0). The "twelve skills" text is fixed (the 0.1.0 test log says twelve skills it had then, fourteen since 0.3.0; the test_skills.py comment says fourteen). Reviews: 10 code rounds and 10 security rounds, see AUDIT.md. Choices (overnight run): the guard was not changed, so `edit` stays refused when `--data` points into the game's Data folder and the skill sends Game Pass users to `--masters-dir` with copied masters; `--game` was added to the triage commands; all sf-mod-check versions moved together.

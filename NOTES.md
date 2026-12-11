@@ -7,7 +7,7 @@ Claude Code 2.1.330 on Windows 11, Python 3.13. The plugin at commit b953cd2 (0.
 ### Summary
 
 - Adding the marketplace from a local clone, installing the plugin and listing it all work in an empty config folder (`CLAUDE_CONFIG_DIR`).
-- A Claude Code session sees all twelve skills and the `papyrus-ref` MCP server.
+- A Claude Code session sees all twelve skills it had then (fourteen since 0.3.0) and the `papyrus-ref` MCP server.
 - The `game_dir` plugin option reaches the guard hook: a write into `<fake game>\Data` is refused because of the option, and the same write goes through without it.
 - Plugin options can be set without the dialog: `claude plugin install ... --config KEY=VALUE`, or JSON piped into `claude plugin configure <plugin> --values-stdin`. They are stored in the config folder's `settings.json` under `pluginConfigs`.
 - The `papyrus_ref` option does **not** reach the MCP server by itself. Passing it in `.mcp.json` as `"env": {"CLAUDE_PLUGIN_OPTION_PAPYRUS_REF": "${user_config.papyrus_ref}"}` works, and with the option unset the server still starts (as the help stub). `.mcp.json` now does that.

@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
 
-# All twelve skills from DESIGN.md section 3; every one is required.
+# All fourteen skills (twelve from DESIGN.md section 3, plus load-order and conflict-patch); every one is required.
 ALL_SKILLS = [
     "setup", "new-mod", "build-mod", "rebuild-mod", "evaluate-mod", "test-plan",
     "log-review", "release-check", "patch-day", "logging-rules", "game-code-rules", "wrap-up",
@@ -28,6 +28,12 @@ NEW_SKILL_COMMANDS = {
                    "rules propose", "rules accept", "HOW-TO-APPLY.txt"],
     "conflict-patch": ["sf-mod-check conflict", "overrides", "find", "patch --only", "--pick",
                        "patch check", "RESULT:", "Not built"],
+}
+# Commands that older skills gained in 0.4.0 (sf-mod-check 0.32.0).
+ADDED_COMMANDS = {
+    "evaluate-mod": ["ba2 find", "<- wins", "Menu files (SWF)", "not checked", "URLLoader", "not traced",
+                     "Replaces vanilla"],
+    "rebuild-mod": ["sf-mod-check edit", "--drop-master", "--set-light", "--set-text", "RESULT: KEPT"],
 }
 REQUIRED = ALL_SKILLS
 
@@ -97,6 +103,14 @@ class SkillFiles(unittest.TestCase):
             for word in words:
                 self.assertIn(word, text, f"skills/{name}/SKILL.md does not name {word!r}")
             self.assertRegex(text, r"(?m)^## Never\s*$", f"skills/{name}/SKILL.md has no Never section")
+
+    def test_added_commands(self):
+        self.assertEqual(len(ALL_SKILLS), 14)
+        self.assertEqual(sorted(d.name for d in SKILLS.iterdir() if d.is_dir()), sorted(ALL_SKILLS))
+        for name, words in ADDED_COMMANDS.items():
+            text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+            for word in words:
+                self.assertIn(word, text, f"skills/{name}/SKILL.md does not name {word!r}")
 
     def test_tool_versions(self):
         versions = tool_versions()

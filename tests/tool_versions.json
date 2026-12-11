@@ -1,8 +1,8 @@
 {
-  "_comment": "Current GitHub release of each public tool the skills name. tests/test_skills.py fails when a skill names a tool with any other version. Every version checked against its GitHub release on 2026-12-10.",
+  "_comment": "Current GitHub release of each public tool the skills name. tests/test_skills.py fails when a skill names a tool with any other version. Every version checked against its GitHub release on 2026-12-11.",
   "claude_code": "2.1.330",
   "tools": {
-    "sf-mod-check": "0.31.0",
+    "sf-mod-check": "0.32.0",
     "sf-mod-build": "0.8.0",
     "BuildKit": "0.7.0",
     "sf-cut-check": "0.2.2",

@@ -29,7 +29,7 @@ Finds the paths the other skills and the guard hooks need, and checks the tools.
 
    | Tool | Check | Needed for |
    |---|---|---|
-   | sf-mod-check 0.31.0 | `sf-mod-check --version` | checking plugins, conflicts, release zips, triage |
+   | sf-mod-check 0.32.0 | `sf-mod-check --version` | checking plugins, conflicts, release zips, triage |
    | sf-mod-build 0.8.0 | `sf-mod-build doctor` | building a mod from `sfmod.json` |
    | BuildKit 0.7.0 | a builder's `dotnet list package` shows `Taosecurity.Starfield.BuildKit` | writing plugins with Mutagen |
    | sf-pex-tools 0.1.0 | `python -I pex_compare.py --version` in its folder | comparing scripts, reading archives |

@@ -11,10 +11,10 @@
 
 ### Example
 
-After a triage of a mod that ships a menu file the game also has, a summary of what sf-mod-check prints looks like this (the file name is made up):
+After a triage of a mod that ships a menu file of its own, a summary of what sf-mod-check prints looks like this (the file name is made up):
 
-    interface\mymodmenu.swf: a menu file, the same size as the game's copy at that path, 8 bytes differ.
-    Network names: none the game's copy lacks. Nothing new.
+    interface\mymodmenu.swf: a new menu (no game file has this path). Its classes and symbols are listed.
+    Network names: none.
 
 ### Fixed
 

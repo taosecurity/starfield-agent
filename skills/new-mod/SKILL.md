@@ -31,7 +31,7 @@ Makes a project that builds from the first day. Run the `setup` skill first if t
    The template's builder pins an exact BuildKit version in its project file (sf-mod-build 0.8.0's template pins an older BuildKit that is tested with Mutagen 0.54.4; the newest is BuildKit 0.7.0, which a builder moves to only when the user asks). Don't change the pins unless the user asks. Without .NET or the Creation Kit, say what is missing (from `doctor`) and stop here.
 
 5. **Start git and the notes:**
-   - `git init`, then a `.gitignore` that leaves out `dist/`, `.build/`, `creations-out/`, `*.zip`, `*.ba2`, `*.pex` and any copy of game files.
+   - `git init`, then a `.gitignore` that leaves out `dist/`, `.build/`, `creations-out/`, `*.zip`, `*.ba2`, `*.pex`, `*-triage.*` and any copy of game files.
    - `NOTES.md`: what the mod does, the names from step 2, the target (Nexus, Creations, personal), and a "Next step" line.
    - `CLAUDE.md` for the project, holding the mod rules below so every later session sees them. The user may edit it.
 

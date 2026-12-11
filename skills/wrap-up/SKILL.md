@@ -14,7 +14,7 @@ The next session, yours or another agent's, starts from `NOTES.md` and the git l
 2. **Sort the changes.**
    - Finished and checked (it builds, its checks pass, or it was re-read): commit it.
    - Half done: leave it uncommitted, or commit it on a branch with "WIP" in the message, and say which in `NOTES.md`.
-   - Never commit: saves (`*.sfs`), logs, test zips, `dist\` and `.build\` folders, the game's own files, official `.psc` sources, decompiled code, Ghidra projects (`game-code-rules` skill), and secrets (API keys, tokens, passwords). If any of these shows up in `git status`, add it to `.gitignore`.
+   - Never commit: saves (`*.sfs`), logs, test zips, `dist\` and `.build\` folders, triage reports (`*-triage.html`, `*-triage.txt`, `*-triage.json`, which quote the game's own files), the game's own files, official `.psc` sources, decompiled code, Ghidra projects (`game-code-rules` skill), and secrets (API keys, tokens, passwords). If any of these shows up in `git status`, add it to `.gitignore`.
 
 3. **Update `NOTES.md`** at the top, with the date (`2026-11-20`, never "today"):
    - what changed and why, in a few lines;

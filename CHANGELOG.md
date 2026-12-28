@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.5 (not released yet)
+## 0.4.5 (2026-12-28)
 
 A release with one fix for the data guard. It concerns you if your assistant compiles Papyrus with the Creation Kit's compiler. Update the plugin. There is nothing to rebuild.
 
@@ -23,8 +23,9 @@ This PowerShell command compiles a mod's script. It reads the game's script sour
 The guard checks where the compiler writes, not which guarded folder it reads. That covers the game's `Data` folder and a folder that your settings guard.
 
 - **One plain form of the compiler command passes, on Windows.** Write the program as `PapyrusCompiler.exe`, as the first word of its command. PowerShell's `&` may stand before it. The README shows a command that you can copy.
-- **Name the output folder with `-o="<folder>"`.** `-output=` works too, in upper or lower case. The guard refuses `/o=` and `/output=`.
-- **The output folder is written in full with its drive letter.** `C:\...` and `C:/...` work. A relative folder, Git Bash's `/c/...`, and `..` are refused.
+- **Name the output folder with `-o="<folder>"`.** `-output=` works too, in upper or lower case. The guard refuses `/o=` and `/output=`. It also refuses `o=` or `output=` anywhere else in the compiler command, even inside a path.
+- **Put the value of each option in quotes.** An option that starts with `-` and has no quotes may hold a colon only in a drive letter right after its `=`. A word that is only `--` is refused.
+- **The output folder is written in full with its drive letter.** `C:\...` and `C:/...` work. A relative folder, Git Bash's `/c/...`, and `..` are refused. No name in the folder may end in a dot or a space or hold any of `: ; * ? < > |`.
 - **An output folder in a guarded folder is refused.** So is one above a folder that your settings name. One such folder is enough when the command names two.
 - **The guard looks through the output folder.** It refuses the command when it finds a Steam or Xbox install of the game below it. It also refuses when there are more than 1,000 folders there or one that your account may not open. Give the compiled scripts a folder of their own. The README's Known limits say what the guard can't see.
 - **A command with no output folder is refused.** The compiler then writes into its working folder or where its `.ppj` project file says. The guard doesn't read that file. The compiler takes no `-o <folder>` with a space, so the guard refuses that form too.

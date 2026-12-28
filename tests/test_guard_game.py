@@ -1952,6 +1952,50 @@ class Release044JoinedPaths(GuardCase):
         self.refused("PowerShell", self.bash("Remove-Item $a + '/d/Vortex/mods'"))   # joined, it is $a/d/Vortex/mods
 
 
+class Release045PapyrusCompiler(GuardCase):
+    """0.4.5: a Papyrus compiler command that only reads the game's Scripts\\Source was refused (a user's report)."""
+
+    EXE = GAME_ROOT + r"\Tools\Papyrus Compiler\PapyrusCompiler.exe"
+    SOURCE = STEAM_DATA + r"\Scripts\Source"
+    # The command of 2026-12-23 that showed the reported fault on 0.4.4; {out} is its output option.
+    REPORTED = (f'& "{EXE}" "C:\\Mods\\MyMod\\Source\\MyQuest.psc" -i="C:\\Mods\\MyMod\\Source;{SOURCE}" '
+                '{out} -f="Starfield_Papyrus_Flags.flg" -optimize')
+
+    def test_reported_command_allowed(self):
+        self.allowed("PowerShell", self.bash(self.REPORTED.replace("{out}", r'-o="C:\Mods\MyMod\Scripts"')))
+
+    def test_other_ways_to_write_it_allowed(self):
+        for out in (r"-output=C:\Mods\MyMod\Scripts", r'"/O=C:\Mods\MyMod\Scripts"', "-o=Scripts"):
+            with self.subTest(out):
+                self.allowed("PowerShell", self.bash(self.REPORTED.replace("{out}", out)))
+        exe, source = (p.replace("C:", "/c").replace("\\", "/") for p in (self.EXE, self.SOURCE))
+        self.allowed("Bash", self.bash(f'cd /c/Mods/MyMod && "{exe}" Source/MyQuest.psc -i="Source;{source}" -o=Scripts 2>&1 | tail -5'))
+
+    def test_output_in_a_guarded_folder_refused(self):
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\MO2\overwrite"
+        for out in (f'-o="{STEAM_DATA}\\Scripts"', f'"-output={STEAM_DATA}\\Scripts"', f'/O="{STEAM_DATA}"',
+                    r"-o=D:\MO2\overwrite\Scripts", r"-output=D:\MO2\overwrite", r"-o=C:\Mods -o=D:\MO2\overwrite"):
+            with self.subTest(out):
+                self.assertIn("output folder is in a guarded folder", self.refused("PowerShell", self.bash(self.REPORTED.replace("{out}", out))))
+        self.refused("PowerShell", self.bash(self.REPORTED.replace("{out}", r"-o=Data\Scripts")), cwd=GAME_ROOT)
+
+    def test_output_folder_must_be_named(self):
+        """Without -o=<folder> the compiler writes where it runs, or where its .ppj project file says."""
+        for out in ("", "-o=", '-o=""', r'-o "C:\Mods\MyMod\Scripts"', r"-o=C:\Mods -o="):
+            with self.subTest(out):
+                self.assertIn("add -o=<a folder", self.refused("PowerShell", self.bash(self.REPORTED.replace("{out}", out))))
+
+    def test_other_programs_and_redirections_refused(self):
+        out = r'-o="C:\Mods\MyMod\Scripts"'
+        reported = self.REPORTED.replace("{out}", out)
+        for command in (reported.replace("PapyrusCompiler.exe", "PapyrusAssembler.exe"), reported + f' > "{self.SOURCE}\\log.txt"',
+                        reported + f'; Remove-Item "{self.SOURCE}\\Made.psc"', f'python -I convert.py "{self.SOURCE}" {out}',
+                        f'& C:\\Tools\\Caprica.exe MyQuest.psc -i "{self.SOURCE}" {out}'):
+            with self.subTest(command):
+                self.refused("PowerShell", self.bash(command))
+        self.refused("PowerShell", self.bash(reported), cwd=self.SOURCE)
+
+
 class Release044Limits(GuardCase):
     """Known limits in the README that 0.4.3 named without a test."""
 

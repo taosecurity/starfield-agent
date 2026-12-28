@@ -1,5 +1,13 @@
 # starfield-agent: audits
 
+## Release review of 0.4.5 (2026-12-28)
+
+- Two reviews ran on the changes since v0.4.4, both on Opus: `/code-review high` and `/security-review`. Each took 5 rounds: the first on the whole change, the others on the fixes since the round before. The diff holds one fix of the data guard with its tests, version strings and docs. Only Markdown files changed after 58c5739.
+- The code review found 16 blocking issues (5, 9, 2, 0 and 0), and the security review found 14 (6, 5, 2, 1 and 0). Several were found by both. All were fixed and retested. Round 5 of both was clean.
+- Every blocking issue was a compiler command, written for the purpose, that 0.4.4 refuses and the fix let through. The causes were an output folder in a comment, in a variable or without its drive, a folder above a guarded one, a script named like the compiler, and an output option that a shell makes out of another word.
+- After round 3 the design was made simpler. The guard no longer works out what such a command means. It passes one plain form on Windows, judges the output folder by itself, looks through that folder for a game install, and refuses every other form as 0.4.4 did.
+- Not fixed (not blocking): the forms in README "Known limits", and small notes. Two refusal messages name a reason that doesn't quite fit, for a `--` and for a Git Bash folder without quotes. A test uses `-f=flags.flg` without quotes, which PowerShell splits at the dot, and the compiler then writes nothing.
+
 ## Release review of 0.4.4 (2026-12-23)
 
 - Two reviews ran on v0.4.3..3b36cc4, both on Opus: `/code-review high` with older problems and small notes listed too, and `/security-review`. The diff holds fixes of the data guard with their tests, the tool versions the skills name, skill text and docs. Only Markdown files changed after 3b36cc4.

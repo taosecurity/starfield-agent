@@ -127,7 +127,7 @@ Two hooks run before every file edit and shell command:
   - **Name the output folder with `-o="<folder>"`.** `-output=` works too. The guard refuses `/o=` and `/output=`. It
     also refuses `o=` or `output=` anywhere else in the compiler command, even inside a path.
   - **Put the value of each option in quotes.** An option that starts with `-` and has no quotes may hold a colon only
-    in a drive letter right after its `=`, such as `-i=C:\Mods\Source`. A word that is only `--` is refused.
+    in a drive letter right after its `=`, such as `-i=C:\Mods\Source`. A `--` without quotes is refused.
   - **Write the output folder in full with its drive letter.** Both `C:\...` and `C:/...` work. No name in it may end
     in a dot or a space, so `..` is refused. No name may hold any of `: ; * ? < > |`.
   - **Give the compiled scripts a folder of their own.** The output folder may not be inside a guarded folder. It may
@@ -364,7 +364,7 @@ shows a note.
 - The guard can miss that the compiler's output folder is above a guarded folder when no setting names that folder and it isn't a Steam or Xbox install of the game. A folder that holds your `Documents` folder, and so your saves, is one example. Name the guarded folder in the settings.
 - A compiler command that names a guarded folder passes only on Windows. On Linux and in WSL it is refused.
 - The guard knows the compiler by its file name. Another program saved as `PapyrusCompiler.exe` passes as the compiler.
-- Three odd words still pass beside a good `-o=<folder>`. They are a quoted `&`, a quoted `@file`, and `"-o =<folder>"` with a space before the `=`. The compiler wrote nothing for them in our runs.
+- Some odd words still pass beside a good `-o=<folder>`. Examples are a quoted `&`, `@file` or `--`, `-o <folder>` or `-output <folder>` with a space, and `"-o =<folder>"` or `"-output =<folder>"` with a space before the `=`. The compiler wrote nothing for these in our runs.
 - A stacked short flag that ends in `o` with the path attached (`-qo<path>`) isn't read as an output option; no public tool is known to take one.
 - The guard reads any shortening of a long option the way Python's argparse does, so `--d` counts as `--dest` and a few read-only commands with a short option are refused.
 - `git push` doesn't re-check commits that are already on another remote of the same repo; the commit check checked them when they were made.

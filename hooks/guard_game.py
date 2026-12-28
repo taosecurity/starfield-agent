@@ -368,13 +368,17 @@ def in_game_install(folder):
 # The Papyrus compiler writes only into its output folder: -o=<folder> or -output=<folder>, in either case. It takes no form
 # with a space (-o <folder> prints its usage text), and without the option it writes where it runs or where its .ppj says.
 COMPILER_OUTPUT = re.compile(r"-o(?:utput)?=(.*)", re.I)
-# Refused, not worked out: the compiler takes /o= too, and Git Bash makes /o= of //o=.
-LIKE_OUTPUT = re.compile(r"[^=]*(?:o|output)=", re.I)
+# Refused, not worked out, anywhere else in a word: the compiler takes /o= too, Git Bash makes /o= of //o=, and PowerShell
+# splits -i=x:-b:-o=\folder into -i=x:-b: and -o=\folder. It splits a word that starts with - after a colon, so such a word
+# without quotes holds only a drive letter's colon, right after its option's =.
+LIKE_OUTPUT = re.compile(r"(?:o|output)=", re.I)
+OPTION_COLON = re.compile(r"-(?!\w+=[A-Za-z]:[\\/][^:]*$)[^\"':]*:")
 # One plain form of the command passes, which the shells, the compiler and the guard all read alike; everything else is refused.
 # A word stands between spaces, without quotes or with its whole text or its option's value in quotes, and holds no variable,
-# comment, list or wildcard (PowerShell splits "x"y and an option's .\x). These redirections may stand beside them.
+# comment, list or wildcard (PowerShell splits "x"y and an option's .\x, and after a word -- it splits -o=C:\x too). These
+# redirections may stand beside them.
 SPACED_WORD = re.compile(r"(?:\"[^\"]*\"|'[^']*'|[^ \"'])+|[^ ]+")
-COMPILER_WORD = re.compile(r"(?!@|\S*=\.+\\)[^\s\"'`~#$%(){}\[\]<>,;|&*?]+|(?:[-/]\w+=)?(?:\"[^\"`~#$%\r\n\t]*\"|'[^'\"`~#$%\r\n\t]*')")
+COMPILER_WORD = re.compile(r"(?!@|--$|\S*=\.+\\)[^\s\"'`~#$%(){}\[\]<>,;|&*?]+|(?:[-/]\w+=)?(?:\"[^\"`~#$%\r\n\t]*\"|'[^'\"`~#$%\r\n\t]*')")
 COMPILER_REDIRECT = re.compile(r"[*1-6]?>(?:&[12]|\$null|/dev/null|nul)", re.I)
 NOT_PLAIN_LETTER = re.compile(r"[^\t\r\n -~]")   # the compiler writes the PC's code page look-alikes of these: o for \uff4f
 # C:\x or C:/x in full, without a name that ends in a dot or a space (Windows drops those, and .. goes up)
@@ -400,11 +404,17 @@ def compiler_reason(part, roots):
                     "list, wildcard or any of $ % ~ # `, put spaces between the words, write a redirection as one word, such as "
                     '2>$null, and write each option as one word with its path in double quotes, such as '
                     '-o="C:\\Mods\\MyMod\\Scripts"')
+        if OPTION_COLON.match(w):
+            return (f"`{cfg.one_line(w, 200)}` has a colon outside quotes that isn't the drive letter's in -name=C:\\..., and "
+                    "PowerShell can split a word there; write the option as one word with its value in double quotes, such as "
+                    '-i="C:\\Mods\\MyMod\\Source"')
     outputs = [m.group(1) for m in map(COMPILER_OUTPUT.fullmatch, ws) if m]
     for w in ws:
-        if LIKE_OUTPUT.match(w) and not COMPILER_OUTPUT.fullmatch(w):
-            return (f"`{cfg.one_line(w, 200)}` can reach the compiler as another output folder; give the output folder only as "
-                    "-o=<folder> or -output=<folder>")
+        m = COMPILER_OUTPUT.fullmatch(w)
+        if LIKE_OUTPUT.search(m.group(1) if m else w):
+            return (f"`{cfg.one_line(w, 200)}` has o= or output= where a shell could make another output folder of it; write the "
+                    "output folder once, as a word of its own that starts with -o= or -output=, and keep that text out of the "
+                    "rest of the command")
     if not outputs or not all(o.strip() for o in outputs):
         return ("it has no -o=<folder>, so the compiler writes into its working folder or where its .ppj project file "
                 "says; add -o=<a folder outside the guarded folders>")

@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.4.5 (not released yet)
+
+A release with one fix for the data guard. It concerns you if your assistant compiles Papyrus with the Creation Kit's compiler. Update the plugin. There is nothing to rebuild.
+
+### Example
+
+This PowerShell command compiles a mod's script. It reads the game's script sources and writes into the mod's own folder.
+
+    & "C:\Program Files (x86)\Steam\steamapps\common\Starfield\Tools\Papyrus Compiler\PapyrusCompiler.exe" "C:\Mods\MyMod\Source\MyQuest.psc" -i="C:\Mods\MyMod\Source;C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data\Scripts\Source" -o="C:\Mods\MyMod\Scripts" -f="Starfield_Papyrus_Flags.flg" -optimize
+
+0.4.4 refused it and gave this reason. 0.4.5 lets it through and prints nothing.
+
+    'papyruscompiler' is not on the guard's read-only list.
+
+### Fixed
+
+- **The guard refused a Papyrus compiler command that only read the game's script sources.** 0.4.4 refused a compiler command that named the `Data` folder, also when it only imported `Data\Scripts\Source` and wrote somewhere else. Parknet (u/Parknet on Reddit, 5330 on GitHub) reported it. Thank you.
+
+### Now let through, and still refused
+
+The guard checks where the compiler writes, not which guarded folder it reads. That covers the game's `Data` folder and a folder that your settings guard.
+
+- **A compiler command passes when its output folder is outside the guarded folders.** Name the folder with `-o=<folder>` or `-output=<folder>`. `/` works in place of `-`, and the letters can be upper or lower case.
+- **An output folder in a guarded folder is refused.** One such folder is enough when the command names two.
+- **A command with no output folder is refused.** The compiler then writes into its working folder or where its `.ppj` project file says. The guard doesn't read that file. The compiler takes no `-o <folder>` with a space, so the guard refuses that form too.
+- **The compiler run from inside a guarded folder is refused.**
+- **The rest of the command must pass too.** A redirection into any file is refused, and so is a second command that changes files.
+- **A program that isn't on the guard's list still can't read the script sources.** A script of your own is one example.
+
 ## 0.4.4 (2026-12-23)
 
 A fix release for the data guard. The first fix concerns you if you name a folder in a setting: `game_dir`, `saves_dir` or `extra_guarded` (a Vortex staging folder, for example). The second and third fixes, about `Plugins.txt` and scripts, concern everyone. Update the plugin; there is nothing to rebuild.

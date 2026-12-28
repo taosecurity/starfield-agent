@@ -4,8 +4,10 @@ expects exit 2 (refused) or 0 (let through).
 Run: python -I tests/test_guard_game.py   (or through selftest.py)
 """
 
+import ctypes
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1953,6 +1955,16 @@ class Release044JoinedPaths(GuardCase):
         self.refused("PowerShell", self.bash("Remove-Item $a + '/d/Vortex/mods'"))   # joined, it is $a/d/Vortex/mods
 
 
+def drive_that_is_not_there():
+    """A drive letter that this PC doesn't use. The guard looks through a compiler's output folder on disk, so the commands that
+    must pass write there: the answer may not depend on what a user's own drives hold."""
+    used = ctypes.windll.kernel32.GetLogicalDrives() if os.name == "nt" else 0
+    return next((letter + ":" for letter in "QRSTUVWXYZPONMLKJIHGFEDCBA" if not used >> ord(letter) - ord("A") & 1), "Q:")
+
+
+NO_DRIVE = drive_that_is_not_there()
+
+
 @unittest.skipUnless(os.name == "nt", "a compiler command passes only on Windows (test_compiler_refused_off_windows)")
 class Release045PapyrusCompiler(GuardCase):
     """0.4.5: a Papyrus compiler command that only reads the game's Scripts\\Source was refused (a user's report)."""
@@ -1964,22 +1976,22 @@ class Release045PapyrusCompiler(GuardCase):
                 '{out} -f="Starfield_Papyrus_Flags.flg" -optimize')
 
     def test_reported_command_allowed(self):
-        self.allowed("PowerShell", self.bash(self.REPORTED.replace("{out}", r'-o="C:\Mods\MyMod\Scripts"')))
+        self.allowed("PowerShell", self.bash(self.REPORTED.replace("{out}", f'-o="{NO_DRIVE}\\Mods\\MyMod\\Scripts"')))
 
     def test_other_ways_to_write_it_allowed(self):
         for option in ("-o=", "-output=", "-O="):
-            for out in (option + r"C:\Mods\MyMod\Scripts", option + r'"C:\Mods\MyMod\Scripts"', f'"{option}C:\\Mods\\MyMod\\Scripts"', option + "C:/Mods/MyMod/Scripts"):
+            for out in (f"{option}{NO_DRIVE}\\Mods\\Out", f'{option}"{NO_DRIVE}\\Mods\\Out"', f'"{option}{NO_DRIVE}\\Mods\\Out"', f"{option}{NO_DRIVE}/Mods/Out"):
                 with self.subTest(out):
                     self.allowed("PowerShell", self.bash(self.REPORTED.replace("{out}", out)))
                     if '"' in out or "/Mods" in out:   # Bash takes the backslashes out of the first form
                         self.allowed("Bash", self.bash(self.REPORTED.replace("{out}", out)[2:]))
         exe, source = (p.replace("C:", "/c").replace("\\", "/") for p in (self.EXE, self.SOURCE))
-        self.allowed("Bash", self.bash(f'cd /c/Mods/MyMod && "{exe}" Source/MyQuest.psc -i="Source;{source}" -o=C:/Mods/MyMod/Scripts 2>&1 | tail -5'))
+        self.allowed("Bash", self.bash(f'cd /c/Mods/MyMod && "{exe}" Source/MyQuest.psc -i="Source;{source}" -o={NO_DRIVE}/Mods/MyMod/Scripts 2>&1 | tail -5'))
 
     def test_output_in_a_guarded_folder_refused(self):
         self.env["SFMOD_EXTRA_GUARDED"] = r"D:\MO2\overwrite"
         for out in (f'-o="{STEAM_DATA}\\Scripts"', f'"-output={STEAM_DATA}\\Scripts"', f'-O="{STEAM_DATA}"',
-                    r"-o=D:\MO2\overwrite\Scripts", r"-output=D:\MO2\overwrite", r"-o=C:\Mods -o=D:\MO2\overwrite"):
+                    r"-o=D:\MO2\overwrite\Scripts", r"-output=D:\MO2\overwrite", f"-o={NO_DRIVE}\\Mods -o=D:\\MO2\\overwrite"):
             with self.subTest(out):
                 self.assertIn("is inside or above a guarded folder", self.refused("PowerShell", self.bash(self.REPORTED.replace("{out}", out))))
         self.refused("PowerShell", self.bash(self.REPORTED.replace("{out}", r"-o=Data\Scripts")), cwd=GAME_ROOT)
@@ -2018,7 +2030,7 @@ class Release045OnePlainForm(GuardCase):
     E = f'& "{G}\\Tools\\Papyrus Compiler\\PapyrusCompiler.exe"'
     BS = "/c" + S[2:].replace("\\", "/")
     BE = f'"/c{G[2:]}/Tools/Papyrus Compiler/PapyrusCompiler.exe"'.replace("\\", "/")
-    C, OUT = f'{E} X.psc -i="{S}"', r"-o=C:\Mods\Out"
+    C, OUT = f'{E} X.psc -i="{S}"', f"-o={NO_DRIVE}\\Mods\\Out"
 
     def setUp(self):
         super().setUp()
@@ -2030,20 +2042,21 @@ class Release045OnePlainForm(GuardCase):
                 self.assertIn(reason, self.refused(tool, self.bash(command), cwd))
 
     def test_plain_forms_allowed(self):
-        for command in (f"{self.C} {self.OUT}", f'{self.C} "{self.OUT}"', f'{self.C} -output="C:\\My Mods\\[SF] Out"', f"{self.C} -OUTPUT=C:/Mods/v1.2/Out",
-                        f'{self.C} {self.OUT} 2>&1 | Select-String error', f"{self.C} {self.OUT} *>&1", f"{self.C} {self.OUT} 2>$null", f"{self.C} -o='C:\\My Mods'",
+        for command in (f"{self.C} {self.OUT}", f'{self.C} "{self.OUT}"', f'{self.C} -output="{NO_DRIVE}\\My Mods\\[SF] Out"', f"{self.C} -OUTPUT={NO_DRIVE}/Mods/v1.2/Out",
+                        f'{self.C} {self.OUT} 2>&1 | Select-String error', f"{self.C} {self.OUT} *>&1", f"{self.C} {self.OUT} 2>$null", f"{self.C} -o='{NO_DRIVE}\\My Mods'", f"{self.C} -i=C:\\Mods\\Source -f=flags.flg {self.OUT}",
                         f'{self.C} {self.OUT}; Write-Output "exit $LASTEXITCODE"',
                         f'cd "{self.G}\\Tools\\Papyrus Compiler"; .\\PapyrusCompiler.exe C:\\Mods\\Q.psc -i="{self.S}" {self.OUT}'):
             with self.subTest(command):
                 self.allowed("PowerShell", self.bash(command))
-        for command in (f'{self.BE} X.psc -i="src;{self.BS}" -o=C:/Mods/Out', f'{self.BE} \\\n  X.psc \\\n  -i="src;{self.BS}" \\\n  -o=C:/Mods/Out/',
-                        f'cd /c/Mods/M && {self.BE} X.psc -i="{self.BS}" -output="C:/My Mods/Out" 2>/dev/null', f'PapyrusCompiler.exe X.psc -i="{self.BS}" -o="C:\\Mods\\Out"'):
+        for command in (f'{self.BE} X.psc -i="src;{self.BS}" -o={NO_DRIVE}/Mods/Out', f'{self.BE} \\\n  X.psc \\\n  -i="src;{self.BS}" \\\n  -o={NO_DRIVE}/Mods/Out/',
+                        f'cd /c/Mods/M && {self.BE} X.psc -i="{self.BS}" -output="{NO_DRIVE}/My Mods/Out" 2>/dev/null', f'PapyrusCompiler.exe X.psc -i="{self.BS}" -o="{NO_DRIVE}\\Mods\\Out"'):
             with self.subTest(command):
                 self.allowed("Bash", self.bash(command))
 
     PLAINLY = "a compiler command must be written plainly"
     IN_FULL = "must be one folder written in full with its drive letter"
     NEAR = "is inside or above a guarded folder"
+    COLON = "has a colon outside quotes that isn't the drive letter's"
     PROGRAM = "only the Creation Kit's PapyrusCompiler.exe may read there"
 
     def test_output_folder_in_a_comment_refused(self):
@@ -2052,10 +2065,11 @@ class Release045OnePlainForm(GuardCase):
         self.refused_with(self.PLAINLY, f'{self.BE} C:/Mods/X.ppj -i="{self.BS}" # -o=C:/Mods/Out', tool="Bash")
 
     def test_words_the_guard_reads_differently_refused(self):
-        """A list, --%, an attached redirection, a comma, a wildcard, a tab, and quotes in the middle of a word."""
+        """A list, --%, --, an attached redirection, a comma, a wildcard, a tab, and quotes in the middle of a word."""
         self.refused_with(self.PLAINLY, f"{self.C} -o=D:\\MO2\\overwrite>$null", f"{self.C} {self.OUT} > $null", f"{self.C} {self.OUT}\t-optimize",
                           f'{self.E} @("Q.psc", "-i={self.S}", "-o=D:\\MO2\\overwrite")', f'{self.E} @("Q.psc", "-o=D:\\MO2\\overwrite", "-i={self.S}")',
                           f"{self.C} {self.OUT} --% -i='x -o=D:\\MO2\\overwrite\\Scripts' -i=C:\\Mods\\Source", f"{self.C} {self.OUT} @more",
+                          f"{self.C} -- {self.OUT}", f'{self.E} -- X.psc -i="{self.S}" {self.OUT}',
                           f"{self.C} {self.OUT} -f=flags.flg,-o=D:\\MO2\\overwrite", f"{self.C} {self.OUT} -f='x\" -o=D:\\MO2\\overwrite -i=\"y'",
                           f'{self.C} {self.OUT} "x"-o=D:\\MO2\\overwrite', f"{self.C} -o=.\\Out", f"{self.C} -o=C:\\Mods\\Out[1]")
         self.refused_with(self.PLAINLY, f'{self.BE} /c/Mods/A.ppj -i="{self.BS}" < -o=/c/Mods/Out', f'{self.BE} X.psc -i="{self.BS}" -o=C:/Mods/Out *>/dev/null', tool="Bash")
@@ -2078,29 +2092,33 @@ class Release045OnePlainForm(GuardCase):
 
     def test_output_folder_not_in_full_refused(self):
         """The guard can't know where the shell stands (a cd may fail, or go to a variable), so no relative folder passes."""
-        self.refused_with(self.IN_FULL, f"{self.C} -o=\\MO2\\overwrite\\Scripts", f"{self.C} -o=/MO2/overwrite", f"{self.C} -o=/m/overwrite", f"{self.C} -o=D:overwrite",
+        self.refused_with(self.IN_FULL, f"{self.C} -o=\\MO2\\overwrite\\Scripts", f"{self.C} -o=/MO2/overwrite", f"{self.C} -o=/m/overwrite", f'{self.C} -o="D:overwrite"',
                           f"{self.C} -o=\\\\localhost\\Mods\\Out", f'{self.C} -o=" \\MO2\\overwrite"', f"{self.C} -o=Scripts", f"cd C:\\Mods\\M; {self.C} -o=Scripts",
                           f'Get-Item "{self.G}" -OutVariable d; cd "$d"; {self.C} -o=Data\\Scripts', f"cd D:\\MO2\\over*; {self.C} -o=Scripts", f'Set-Location -Path:"{self.G}"; {self.C} -o=Data\\Scripts')
         be = f'{self.BE} X.psc -i="{self.BS}"'
-        self.refused_with(self.IN_FULL, f"{be} -o=/c/Mods/Out", f"{be} -o=/mnt/c/Mods/Out", f"{be} -o=./out", f"cd; {be} -o=staging", f'cd "{self.BS}" || cd /c/Mods; {be} -o=out',
-                          f"{be} -o=C:\\Mods\\Out", tool="Bash")
+        self.refused_with(self.IN_FULL, f"{be} -o=/c/Mods/Out", f"{be} -o=/mnt/c/Mods/Out", f"{be} -o=./out", f"cd; {be} -o=staging", f'cd "{self.BS}" || cd /c/Mods; {be} -o=out', tool="Bash")
+        self.refused_with(self.COLON, f"{self.C} -o=D:overwrite")
+        self.refused_with(self.COLON, f"{be} -o=C:\\Mods\\Out", tool="Bash")   # Bash makes it C:ModsOut
 
     def test_name_in_the_output_folder_that_windows_changes_refused(self):
         self.refused_with(self.IN_FULL, f'{self.C} -o="D:\\MO2\\overwrite."', f'{self.C} -o="D:\\MO2\\overwrite "', f'{self.C} -o="D:\\MO2\\overwrite.\\Scripts"', f'{self.C} -o="D:\\MO2\\x \\Scripts"',
-                          f'{self.C} -o="C:\\Mods\\..\\Out"', f'{self.C} -o="C:\\Mods\\Out:x"', f'{self.C} -o="C:\\Mods;D:\\MO2\\overwrite"')
+                          f'{self.C} -o="C:\\Mods\\..\\Out"', f'{self.C} -o="C:\\Mods\\Out:x"', f'{self.C} -o="C:\\Mods;D:\\MO2\\overwrite"',
+                          f'{self.C} -o="C:\\Mods\\a;b"')
 
     def test_output_folder_above_a_guarded_folder_refused(self):
         """A script's namespace makes folders: common:Starfield:Data:X under steamapps is the game's Data folder."""
-        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\Games\MO2\instances\sf\overwrite"
+        self.env["SFMOD_EXTRA_GUARDED"] = f"{NO_DRIVE}\\Games\\MO2\\instances\\sf\\overwrite"
         apps = os.path.dirname(os.path.dirname(self.G))
         self.refused_with(self.NEAR, f'{self.E} Data:X -i="{self.S}" -o="{self.G}"', f'{self.E} common:Starfield:Data:X -i="{self.S}" -o="{apps}"',
-                          f"{self.C} -o=D:\\Games\\MO2", f"{self.C} -o=D:\\", f"{self.C} -o=E:\\NoSuchLibrary\\steamapps", f"{self.C} -o=E:\\XboxGames")
-        self.assertIn("(d:/games/mo2/instances/sf/overwrite)", self.refused("PowerShell", self.bash(f"{self.C} -o=D:\\Games\\MO2")))
-        self.allowed("PowerShell", self.bash(f"{self.C} -o=D:\\Games\\MO2\\mods\\Mine"))
+                          f"{self.C} -o={NO_DRIVE}\\Games\\MO2", f"{self.C} -o={NO_DRIVE}\\", f"{self.C} -o=E:\\NoSuchLibrary\\steamapps", f"{self.C} -o=E:\\XboxGames")
+        self.assertIn(f"({NO_DRIVE.lower()}/games/mo2/instances/sf/overwrite)", self.refused("PowerShell", self.bash(f"{self.C} -o={NO_DRIVE}\\Games\\MO2")))
+        self.allowed("PowerShell", self.bash(f"{self.C} -o={NO_DRIVE}\\Games\\MO2\\mods\\Mine"))
 
     def on_disk(self, *folders):
         """The compiler command with a new output folder that holds these folders."""
         top = os.path.realpath(tempfile.mkdtemp(dir=self.tmp.name))
+        if not re.fullmatch(r"[A-Za-z]:[\w\\ .()-]+", top, re.A):
+            self.skipTest(f"the guard refuses the letters in the temporary folder's path: {top}")
         for folder in folders:
             os.makedirs(os.path.join(top, folder))
         return f'{self.C} -o="{top}"', top
@@ -2144,10 +2162,21 @@ class Release045OnePlainForm(GuardCase):
 
     def test_other_spelling_of_the_output_option_refused(self):
         """Git Bash makes /o= of "//o=" and the compiler writes there (2026-12-27)."""
-        reason = "can reach the compiler as another output folder"
+        reason = "where a shell could make another output folder of it"
         words = [f'"{option}D:\\MO2\\overwrite"' for option in ("//o=", "/o=", "//output=", "/O=", "--o=", "x:/o=", "///o=", "/-o=")]
         self.refused_with(reason, *(f"{self.C} {self.OUT} {word}" for word in words), f"{self.C} /O=C:\\Mods\\Out", f'{self.C} /O="C:\\Mods\\Out"')
         self.refused_with(reason, *(f'{self.BE} X.psc -i="{self.BS}" -o=C:/Mods/Out {word}' for word in (*words, f'"//o={self.G}\\Data\\Scripts"', "/o=C:/Mods/Out")), tool="Bash")
+
+    def test_output_option_inside_another_word_refused(self):
+        """PowerShell gives the compiler -i=x:-b: and -o=\\folder for -i=x:-b:-o=\\folder, and it writes into the last output folder it
+        gets (2026-12-27). The first four are the reviewer's commands."""
+        split, inside = self.COLON, "where a shell could make another output folder of it"
+        self.refused_with(split, f"{self.C} {self.OUT} -i=x:-b:-o=\\XboxGames\\Starfield\\Content\\Data\\Scripts", f"{self.C} {self.OUT} -i=x:-b:-o=\\MO2\\overwrite\\Scripts",
+                          f"{self.C} {self.OUT} -i=x:-b:/o=\\MO2\\overwrite")
+        self.refused_with(split, f"{self.C} {self.OUT} -i=x:-b:-o=overwrite", cwd=r"D:\MO2")
+        self.refused_with(split, *(f"{self.C} {word} {self.OUT}" for word in ("-x:", "-i=C:", "-i=x:-b:", "-i=C:\\a:-b", "-i=xC:\\a", "-x:C:\\a", "-:", "--x:")))
+        self.refused_with(inside, *(f"{self.C} {self.OUT} {word}" for word in ('"-i=x:-b:-o=\\MO2\\overwrite"', '-i="C:\\Mods\\foo=bar"', "-i='x -output=\\MO2'", "-i=src.-o=x", "x/o=y")),
+                          f'{self.C} -o="{NO_DRIVE}\\Mods\\x -o=y"', f"{self.C} -o={NO_DRIVE}\\foo=bar")
 
     def test_setting_that_ends_like_the_compiler_refused(self):
         rest = f'-i="{self.BS}" -o=C:/Mods/Out'
@@ -2158,9 +2187,9 @@ class Release045OnePlainForm(GuardCase):
         """It writes the PC's code page: on an English PC the first two folders here became overwrite (2026-12-27). The shells and
         the guard also differ on the white space and quotes outside plain letters."""
         plain = "is in plain letters"
-        self.refused_with(plain, *(f'{self.C} -o="D:\\MO2\\{name}"' for name in ("\uff4fverwrite", "\u014dverwrite", "over\u0301write", "\u041c\u043e\u0434\u044b", "M\u00fcller")),
-                          f"{self.C} -o=\u201cC:\\Mods\\Out\u201d", f'{self.C} -o="D:\\Tom\u2019s"', f'{self.E} "C:\\Mods\\caf\u00e9\\X.psc" -i="{self.S}" {self.OUT}', f"{self.C} {self.OUT} \uff0doptimize")
-        be = f'{self.BE} X.psc -i="{self.BS}" -o=C:/Mods/Out'
+        self.refused_with(plain, *(f'{self.C} -o="{NO_DRIVE}\\MO2\\{name}"' for name in ("\uff4fverwrite", "\u014dverwrite", "over\u0301write", "\u041c\u043e\u0434\u044b", "M\u00fcller")),
+                          f"{self.C} -o=\u201c{NO_DRIVE}\\Mods\\Out\u201d", f'{self.C} -o="{NO_DRIVE}\\Tom\u2019s"', f'{self.E} "C:\\Mods\\caf\u00e9\\X.psc" -i="{self.S}" {self.OUT}', f"{self.C} {self.OUT} \uff0doptimize")
+        be = f'{self.BE} X.psc -i="{self.BS}" -o={NO_DRIVE}/Mods/Out'
         self.refused_with(plain, f"{be}\u00a0", tool="Bash")
         self.refused_with(self.PLAINLY, f"{be}\u00a0-optimize", *(f"{be}{space}# -o=/d/MO2/overwrite" for space in "\u00a0\x0c\x1c\r\t"), tool="Bash")
         self.refused_with(self.PLAINLY, f"{self.C} {self.OUT}\x1c# -o=D:\\MO2\\overwrite")

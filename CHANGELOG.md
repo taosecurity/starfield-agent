@@ -22,10 +22,11 @@ This PowerShell command compiles a mod's script. It reads the game's script sour
 
 The guard checks where the compiler writes, not which guarded folder it reads. That covers the game's `Data` folder and a folder that your settings guard.
 
-- **One plain form of the compiler command passes.** Write the program as `PapyrusCompiler.exe`, as the first word of its command. PowerShell's `&` may stand before it. The README shows a command that you can copy.
-- **Name the output folder with `-o="<folder>"`.** `-output=` and `/O=` pass too, in upper or lower case. Git Bash changes an unquoted `/O=C:/...` and the compiler then only prints its usage text.
+- **One plain form of the compiler command passes, on Windows.** Write the program as `PapyrusCompiler.exe`, as the first word of its command. PowerShell's `&` may stand before it. The README shows a command that you can copy.
+- **Name the output folder with `-o="<folder>"`.** `-output=` works too, in upper or lower case. The guard refuses `/o=` and `/output=`.
 - **The output folder is written in full with its drive letter.** `C:\...` and `C:/...` work. A relative folder, Git Bash's `/c/...`, and `..` are refused.
-- **An output folder in a guarded folder is refused.** So is one above a guarded folder. One such folder is enough when the command names two. The README's Known limits say what the guard can't see below the output folder.
+- **An output folder in a guarded folder is refused.** So is one above a folder that your settings name. One such folder is enough when the command names two.
+- **The guard looks through the output folder.** It refuses the command when it finds a Steam or Xbox install of the game below it. It also refuses when there are more than 1,000 folders there or one that your account may not open. Give the compiled scripts a folder of their own. The README's Known limits say what the guard can't see.
 - **A command with no output folder is refused.** The compiler then writes into its working folder or where its `.ppj` project file says. The guard doesn't read that file. The compiler takes no `-o <folder>` with a space, so the guard refuses that form too.
 - **Variables and comments are refused.** None of `$`, `%`, `~`, `#`, or the backtick may stand in the compiler command, even in quotes. A list with commas and a wildcard without quotes are refused too.
 - **The whole command must be in plain letters.** One accented or other special letter gets it refused.

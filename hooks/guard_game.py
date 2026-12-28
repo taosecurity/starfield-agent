@@ -15,9 +15,9 @@ What is guarded and how to add folders: hooks/sfmod_config.py and the README's "
 It never changes anything itself. Standard library only.
 """
 
-import glob
 import os
 import re
+import stat
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -365,60 +365,83 @@ def in_game_install(folder):
     return False
 
 
-# The Papyrus compiler writes only into its output folder: -o=<folder> or -output=<folder>, in either case and with - or /. It
-# takes no other form (-o <folder> prints its usage text), and without one it writes where it runs or where its .ppj says.
-COMPILER_OUTPUT = re.compile(r"[-/]o(?:utput)?=(.*)", re.I)
-# One plain form of the command passes, which the shells, the compiler and the guard all read alike; everything else is refused,
-# not worked out. A word stands between spaces, without quotes or with its whole text or its option's value in quotes, and holds
-# no variable, comment, list or wildcard (PowerShell splits "x"y and an option's .\x). These redirections may stand beside them.
+# The Papyrus compiler writes only into its output folder: -o=<folder> or -output=<folder>, in either case. It takes no form
+# with a space (-o <folder> prints its usage text), and without the option it writes where it runs or where its .ppj says.
+COMPILER_OUTPUT = re.compile(r"-o(?:utput)?=(.*)", re.I)
+# Refused, not worked out: the compiler takes /o= too, and Git Bash makes /o= of //o=.
+LIKE_OUTPUT = re.compile(r"[^=]*(?:o|output)=", re.I)
+# One plain form of the command passes, which the shells, the compiler and the guard all read alike; everything else is refused.
+# A word stands between spaces, without quotes or with its whole text or its option's value in quotes, and holds no variable,
+# comment, list or wildcard (PowerShell splits "x"y and an option's .\x). These redirections may stand beside them.
 SPACED_WORD = re.compile(r"(?:\"[^\"]*\"|'[^']*'|[^ \"'])+|[^ ]+")
 COMPILER_WORD = re.compile(r"(?!@|\S*=\.+\\)[^\s\"'`~#$%(){}\[\]<>,;|&*?]+|(?:[-/]\w+=)?(?:\"[^\"`~#$%\r\n\t]*\"|'[^'\"`~#$%\r\n\t]*')")
 COMPILER_REDIRECT = re.compile(r"[*1-6]?>(?:&[12]|\$null|/dev/null|nul)", re.I)
 NOT_PLAIN_LETTER = re.compile(r"[^\t\r\n -~]")   # the compiler writes the PC's code page look-alikes of these: o for \uff4f
 # C:\x or C:/x in full, without a name that ends in a dot or a space (Windows drops those, and .. goes up)
-COMPILER_FOLDER = re.compile(r"[A-Za-z]:[\\/]+(?:[^\\/:*?<>|]*[^\\/:*?<>|. ](?:[\\/]+|$))*")
-GAME_INSTALLS = ("steamapps/common/Starfield/Data", "XboxGames/Starfield/Content/Data")
+COMPILER_FOLDER = re.compile(r"[A-Za-z]:[\\/]+(?:[^\\/:*?<>|;]*[^\\/:*?<>|;. ](?:[\\/]+|$))*")
+GAME_INSTALLS = ("/steamapps/common/starfield/data", "/xboxgames/starfield/content/data")
+# The most folders to look through below an output folder: 0.18 seconds at worst when this PC reads them for the first time.
+MOST_FOLDERS = 1000
 
 
-def compiler_reason(part, followed, roots):
-    """Why a PapyrusCompiler command isn't the one plain form that passes (or None). Its scripts and -i folders are only read.
-    `followed` is the whole command's parts_with_cwd."""
+def compiler_reason(part, roots):
+    """Why a PapyrusCompiler command isn't the one plain form that passes (or None). Its scripts and -i folders are only read."""
+    if os.name != "nt":
+        return "the guard lets the Papyrus compiler work there only on Windows, where it can look through the output folder"
     raw = [w for w in SPACED_WORD.findall(part) if not COMPILER_REDIRECT.fullmatch(w)]
     ws = ["".join(words(w)) for w in raw]
-    if not re.search(r"(?:^|[\\/])PapyrusCompiler\.exe$", ws[0], re.I):
+    before = len(words(part)) - len(program_and_args(words(part))[1]) - 1   # words before the program, which it skipped
+    if before or not re.search(r"(?:^|[\\/])PapyrusCompiler\.exe$", ws[0], re.I) or "=" in ws[0]:
         return ("only the Creation Kit's PapyrusCompiler.exe may read there, written with its .exe as the first word of its "
-                "command, not a script of that name or a program that starts it")
+                "command and without an = in its path, not a script of that name or a program or setting before it")
     for w in raw:
         if not COMPILER_WORD.fullmatch(w):
             return (f"a compiler command must be written plainly, and `{cfg.one_line(w, 80)}` isn't: use no variable, comment, "
-                    "list, wildcard or any of $ % ~ # `, put spaces between the words and around 2>&1, and write each option as "
-                    'one word with its path in double quotes, such as -o="C:\\Mods\\MyMod\\Scripts"')
+                    "list, wildcard or any of $ % ~ # `, put spaces between the words, write a redirection as one word, such as "
+                    '2>$null, and write each option as one word with its path in double quotes, such as '
+                    '-o="C:\\Mods\\MyMod\\Scripts"')
     outputs = [m.group(1) for m in map(COMPILER_OUTPUT.fullmatch, ws) if m]
+    for w in ws:
+        if LIKE_OUTPUT.match(w) and not COMPILER_OUTPUT.fullmatch(w):
+            return (f"`{cfg.one_line(w, 200)}` can reach the compiler as another output folder; give the output folder only as "
+                    "-o=<folder> or -output=<folder>")
     if not outputs or not all(o.strip() for o in outputs):
         return ("it has no -o=<folder>, so the compiler writes into its working folder or where its .ppj project file "
                 "says; add -o=<a folder outside the guarded folders>")
-    for o in outputs:
-        if not COMPILER_FOLDER.fullmatch(o) or near_guarded(o, followed, roots):
-            return (f"its output folder `{cfg.one_line(o, 200)}` must be written in full with its drive letter, such as "
-                    "C:\\Mods\\MyMod\\Scripts, with no name in it that ends in a dot or a space, and be outside the guarded "
-                    "folders and not above one")
-    return None
+    return next(filter(None, (output_folder_reason(o, roots) for o in outputs)), None)
 
 
-def near_guarded(folder, followed, roots):
-    """True when a compiler's output folder is inside a guarded folder, or above one at any depth: a script's namespace
-    (common:Starfield:Data:X) becomes folders below it. The guarded folders are the settings' ones, those that the whole command
-    names, and a game install on disk up to two folders further down."""
-    places = {root for _, root in roots}
-    for part, here in followed:
-        for piece in {p for w in words(part) for p in (w, *re.split(r"[;,=]", w))}:
-            places.update(n for n in cfg.norm_forms(piece, here) if cfg.guarded_reason(n, roots))
+def output_folder_reason(folder, roots):
+    """Why the compiler may not write into this folder (or None). A script's namespace (common:Starfield:Data:X) becomes
+    folders below it, so it may not be above a guarded folder either."""
+    its = f"its output folder `{cfg.one_line(folder, 200)}`"
+    if not COMPILER_FOLDER.fullmatch(folder):
+        return (f"{its} must be one folder written in full with its drive letter, such as C:\\Mods\\MyMod\\Scripts, and no name in "
+                "it may end in a dot or a space or hold any of : ; * ? < > |")
     for n in cfg.norm_forms(folder):
         base = n.rstrip("/") + "/"
-        if (cfg.guarded_reason(n, roots) or holds_guarded(n, roots) or cfg.guarded_reason(base + "common/starfield/data", roots)
-                or any(base.startswith(p.rstrip("/") + "/") or p.startswith(base) for p in places)):
-            return True
-    return any(glob.glob(glob.escape(folder) + "/*" * depth + "/" + install) for depth in range(3) for install in GAME_INSTALLS)
+        near = [root for _, root in roots if base.startswith(root.rstrip("/") + "/") or root.startswith(base)]
+        near += [label for label, rx in cfg.GUARDED_SHAPES if any(rx.search(base[:-1] + tail) for tail in ("", *PARENT_TAILS, "/common/starfield/data"))]
+        if near:
+            return f"{its} is inside or above a guarded folder ({cfg.one_line(near[0], 200)}); give -o= a folder that is neither"
+    left, seen = ["\\\\?\\" + os.path.normpath(folder)], 0   # \\?\ reads paths over 260 characters too
+    while left:
+        try:
+            with os.scandir(left.pop()) as entries:
+                for e in entries:
+                    if e.path.replace("\\", "/").lower().endswith(GAME_INSTALLS) and e.is_dir():
+                        return f"{its} is above a game install ({cfg.one_line(e.path[4:], 200)}); give -o= a folder that isn't"
+                    if e.is_dir(follow_symlinks=False) and e.stat(follow_symlinks=False).st_reparse_tag != stat.IO_REPARSE_TAG_MOUNT_POINT:
+                        left.append(e.path)
+                        seen += 1
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except OSError:   # access denied: a game install could be below it
+            seen = MOST_FOLDERS + 1
+        if seen > MOST_FOLDERS:
+            return (f"the guard can't look through all of {its} for a game install (it reads at most {MOST_FOLDERS} folders, and "
+                    "only those that this account may open); give -o= a folder made for the compiled scripts")
+    return None
 
 
 # What stands before a backtick that starts an assignment's value in Bash: out=` or out="`.
@@ -549,8 +572,8 @@ def shell_view(command, tool):
     return "".join(out)
 
 
-def part_is_read_only(part, cwd, followed, roots):
-    """Return None when the part only reads, else the reason it doesn't. `followed` is the whole command's parts_with_cwd."""
+def part_is_read_only(part, cwd, roots):
+    """Return None when the part only reads, else the reason it doesn't."""
     if has_redirect(part):
         return "it redirects output into a file"
     m = WRITERS_PS.search(part)
@@ -577,7 +600,7 @@ def part_is_read_only(part, cwd, followed, roots):
                 return f"its {w.split('=', 1)[0]} setting makes less run a program or write a file"
         return None
     if name == "papyruscompiler":
-        return compiler_reason(part, followed, roots)
+        return compiler_reason(part, roots)
     if name in READ_ONLY_TOOLS:
         modes = READ_ONLY_TOOLS[name]
         first = next((a for a in args if not a.startswith("-") or a in ("--version", "--help", "-h")), "")
@@ -788,6 +811,7 @@ def word_reasons(word, here, roots):
     found = []
     candidates = cfg.norm_forms(word, here)
     if GLOB_CHARS.search(word):
+        import glob
         raw = cfg.open_path(word.strip().strip("'\""), glob.escape(here or ""))   # only the word is a pattern
         try:
             candidates += [n for m in glob.glob(raw)[:5000] for n in cfg.norm_forms(m)]
@@ -943,7 +967,7 @@ def _check_shell_once(command, cwd, roots, damaged, raw):
         refuse(f"refused a command that {what} and runs a command inside it ($(...), backticks or <(...)), "
                "which the guard can't check.", advice)
     for part, here, _ in walked:
-        why = part_is_read_only(part, here, followed, roots)
+        why = part_is_read_only(part, here, roots)
         if why:
             refuse(f"refused a command that {what}: in the part `{cfg.one_line(part, 300)}`, {why}.", advice)
     # Inside a guarded folder, a tool's default output lands there too, so only the plain commands pass,

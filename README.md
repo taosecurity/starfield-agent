@@ -46,7 +46,7 @@ exit 2
 exit 0
 ```
 
-A Papyrus compiler command that reads the game's script sources passes when its output folder is elsewhere. The first
+A plainly written Papyrus compiler command that reads the game's script sources passes when its output folder is elsewhere. The first
 JSON file below holds this PowerShell command, which writes into the mod's own folder:
 
 ```
@@ -60,7 +60,7 @@ The second file holds the same command with `-o="C:\Program Files (x86)\Steam\st
 exit 0
 
 > python -I hooks/guard_game.py < compile-into-data.json
-starfield-agent guard: refused a command that names the game's Data folder (Steam): in the part `"C:\Program Files (x86)\Steam\steamapps\common\Starfield\Tools\Papyrus Compiler\PapyrusCompiler.exe" "C:\Mods\MyMod\Source\MyQuest.psc" -i="C:\Mods\MyMod\Source;C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data\Scripts\Source" -o="C:\Program Files (x86)\Steam\steamapps\common\Starfield\Da...`, its output folder `C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data\Scripts` is inside a guarded folder or contains one; give -o= a folder that does neither.
+starfield-agent guard: refused a command that names the game's Data folder (Steam): in the part `"C:\Program Files (x86)\Steam\steamapps\common\Starfield\Tools\Papyrus Compiler\PapyrusCompiler.exe" "C:\Mods\MyMod\Source\MyQuest.psc" -i="C:\Mods\MyMod\Source;C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data\Scripts\Source" -o="C:\Program Files (x86)\Steam\steamapps\common\Starfield\Da...`, its output folder `C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data\Scripts` must be written in full with its drive letter, such as C:\Mods\MyMod\Scripts, with no name in it that ends in a dot or a space, and be outside the guarded folders and not above one.
 Commands that name these folders may only read them. Copy the file in yourself or install it with your mod manager; the agent only reads these folders. To guard more folders or point at a moved install, see the starfield-agent README, "Settings".
 exit 2
 ```
@@ -71,10 +71,10 @@ The plugin's own self-test, run from the plugin folder:
 > python -I selftest.py
 ...
 ----------------------------------------------------------------------
-Ran 427 tests in 195.836s
+Ran 429 tests in 196.724s
 
 OK (skipped=5)
-selftest: 427 tests, OK
+selftest: 429 tests, OK
 Validating marketplace manifest: ...\starfield-agent\.claude-plugin\marketplace.json
 ...
 ✔ Validation passed
@@ -113,19 +113,31 @@ Two hooks run before every file edit and shell command:
   the game keeps downloaded Creations), the saves folder, `Plugins.txt` and `ContentCatalog.txt`. Plain reading
   commands and the read-only modes of the modding tools still work there.
 
-  The Creation Kit's Papyrus compiler works there too, when `-o=<folder>` or `-output=<folder>` names an output folder
-  outside the guarded folders. That folder may not hold a guarded folder either, as the game's own folder does. The
-  compiler can then read the game's `Data\Scripts\Source`. The guard checks where the compiler writes, not which
-  guarded folder it reads.
+  The Creation Kit's Papyrus compiler works there too, in one plain form. It can then read the game's
+  `Data\Scripts\Source`. Copy this PowerShell command and change its paths:
 
-  Write the command plainly. Start it with the compiler, or with PowerShell's `&` and the compiler. Write the output
-  folder in full with its drive letter and without variables. Put it in quotes when it has spaces. The guard refuses a
-  form that it can't read for sure, such as quotes in the middle of a word. Its message gives the reason.
+  ```
+  & "C:\Program Files (x86)\Steam\steamapps\common\Starfield\Tools\Papyrus Compiler\PapyrusCompiler.exe" "C:\Mods\MyMod\Source\MyQuest.psc" -i="C:\Mods\MyMod\Source;C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data\Scripts\Source" -o="C:\Mods\MyMod\Scripts"
+  ```
 
-  The guard still refuses the compiler when the output folder is in a guarded folder or the command names none. It also
-  refuses the compiler when you run it from inside a guarded folder. The rest of the command must pass too. A
-  redirection into any file is refused, even a file in your mod's folder. A program that isn't on the guard's list,
-  such as a script of your own, still can't read the script sources.
+  The guard passes the compiler command only when you write it this way.
+
+  - **Write the program as `PapyrusCompiler.exe`.** It is the first word of its command. PowerShell's `&` may stand
+    before it.
+  - **Name the output folder with `-o="<folder>"`.** `-output=` and `/O=` pass too, but Git Bash changes an unquoted
+    `/O=C:/...` and the compiler then only prints its usage text.
+  - **Write the output folder in full with its drive letter.** Both `C:\...` and `C:/...` work. The guard refuses `..`
+    and a name in it that ends in a dot or a space.
+  - **Keep the output folder away from guarded folders.** It may not be inside one or above one.
+  - **Use no variables or comments.** None of `$`, `%`, `~`, `#`, or the backtick may stand in the compiler command,
+    even in quotes. A list with commas and a wildcard without quotes are refused too.
+  - **Use plain letters.** One accented or other special letter anywhere in the whole command gets it refused.
+  - **Keep the rest of the command read-only.** A redirection into a file is refused. `2>&1` and `2>$null` may stand
+    there as words of their own, and a pipe into a reading command may follow.
+
+  The guard also refuses the compiler when you run it from inside a guarded folder. A program that isn't on the guard's
+  list, such as a script of your own, still can't read the script sources. The guard checks where the compiler writes,
+  not which guarded folder it reads. Its refusal message says what it did not accept.
 - **The game-code guard** refuses `git add`, `git commit`, `git push`, `gh release`, `gh gist` and
   `gh repo create --push` when they would carry
   official plugins or archives, the game or Creation Kit executables, official script sources, saves, sf-mod-check
@@ -342,6 +354,8 @@ shows a note.
 - In Bash, a command that names a game or saves folder and has an output option with a backslash before a space is refused: put the path in quotes.
 - A PowerShell command split over lines with backticks is refused when it names a guarded folder. Write it on one line.
 - A compiler path held in a variable (`$pc = "...\PapyrusCompiler.exe"; & $pc ...`) is refused when the command names a guarded folder. Write the path in the command.
+- A compiler command that names a guarded folder is refused when it has a letter outside plain ASCII anywhere, such as a project in `C:\Users\Müller\...`. The compiler writes some of these letters as look-alikes, so the guard can't be sure of the folder. Compile from a path in plain letters, or run the command yourself outside Claude.
+- The guard doesn't see a game install more than two folders below the compiler's output folder when neither the command nor a setting names it. It doesn't see a link inside the output folder that leads to a guarded folder either. Choose the mod's own folder as the output folder.
 - A stacked short flag that ends in `o` with the path attached (`-qo<path>`) isn't read as an output option; no public tool is known to take one.
 - The guard reads any shortening of a long option the way Python's argparse does, so `--d` counts as `--dest` and a few read-only commands with a short option are refused.
 - `git push` doesn't re-check commits that are already on another remote of the same repo; the commit check checked them when they were made.

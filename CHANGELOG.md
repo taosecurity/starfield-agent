@@ -22,13 +22,16 @@ This PowerShell command compiles a mod's script. It reads the game's script sour
 
 The guard checks where the compiler writes, not which guarded folder it reads. That covers the game's `Data` folder and a folder that your settings guard.
 
-- **A plainly written compiler command passes when its output folder is outside the guarded folders.** Name the folder with `-o=<folder>` or `-output=<folder>`. `/` works in place of `-`, and the letters can be upper or lower case.
-- **The command must be written plainly.** The compiler is its first word, and PowerShell's `&` may stand before it. Write the output folder with its drive letter and without variables. Put a path with spaces in quotes. The guard refuses a form that it can't read for sure, and its message gives the reason.
-- **An output folder in a guarded folder is refused.** So is one that holds a guarded folder, such as the game's own folder. One such folder is enough when the command names two.
+- **One plain form of the compiler command passes.** Write the program as `PapyrusCompiler.exe`, as the first word of its command. PowerShell's `&` may stand before it. The README shows a command that you can copy.
+- **Name the output folder with `-o="<folder>"`.** `-output=` and `/O=` pass too, in upper or lower case. Git Bash changes an unquoted `/O=C:/...` and the compiler then only prints its usage text.
+- **The output folder is written in full with its drive letter.** `C:\...` and `C:/...` work. A relative folder, Git Bash's `/c/...`, and `..` are refused.
+- **An output folder in a guarded folder is refused.** So is one above a guarded folder. One such folder is enough when the command names two. The README's Known limits say what the guard can't see below the output folder.
 - **A command with no output folder is refused.** The compiler then writes into its working folder or where its `.ppj` project file says. The guard doesn't read that file. The compiler takes no `-o <folder>` with a space, so the guard refuses that form too.
+- **Variables and comments are refused.** None of `$`, `%`, `~`, `#`, or the backtick may stand in the compiler command, even in quotes. A list with commas and a wildcard without quotes are refused too.
+- **The whole command must be in plain letters.** One accented or other special letter gets it refused.
 - **The compiler run from inside a guarded folder is refused.**
-- **A script named like the compiler is refused.** `PapyrusCompiler.py` is one example. So is a command that starts the compiler through another word, such as `python` or a setting like `X=1`.
-- **The rest of the command must pass too.** A redirection into any file is refused, and so is a second command that changes files.
+- **A script named like the compiler is refused.** `PapyrusCompiler.py` is one example. So is the name without `.exe`, or a command that starts the compiler through another word such as `python`.
+- **The rest of the command must pass too.** A redirection into a file is refused, and so is a second command that changes files.
 - **A program that isn't on the guard's list still can't read the script sources.** A script of your own is one example.
 
 ## 0.4.4 (2026-12-23)

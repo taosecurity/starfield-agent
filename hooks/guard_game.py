@@ -64,7 +64,6 @@ READ_ONLY_TOOLS = {
     "papyrus-log-check": None,
     "sf-test-plan": {"logs", "check", "compare-builds", "check-build", "--version", "--help", "-h"},
     "sf-log-collector": {"zip", "--version", "--help", "-h"},
-    "papyruscompiler": None,   # the Creation Kit's; it writes only into its output folder (compiler_reason)
 }
 # Options whose value is where a command writes. A read-only command may read a guarded path, never write to one.
 OUTPUT_OPTIONS = {"--out", "-o", "--output", "--log", "--report", "--reports", "--state", "--dest", "--to", "--save",
@@ -215,13 +214,16 @@ def has_redirect(part):
     return ">" in unquoted
 
 
+WORD = re.compile(r"(?:\"[^\"]*\"|'[^']*'|[^\s\"'])+|\S+")
+
+
 def words(part):
     """Split one part into words, keeping quoted text together and removing the quotes. A word may join quoted
     and plain pieces, as the shells do: --out="C:\\My Games\\x" is one word, --out=C:\\My Games\\x. A backslash
     before a space ends the word here (Bash and PowerShell read it differently, so a command with an output
     option and one is refused in part_is_read_only)."""
     out = []
-    for m in re.finditer(r"(?:\"[^\"]*\"|'[^']*'|[^\s\"'])+|\S+", part):
+    for m in WORD.finditer(part):
         w = re.sub(r"\"([^\"]*)\"|'([^']*)'",
                    lambda q: q.group(1) if q.group(1) is not None else q.group(2), m.group(0))
         out.append(w)
@@ -364,16 +366,45 @@ def in_game_install(folder):
 # The Papyrus compiler's output option: -o=<folder> or -output=<folder>, in either case and with - or /. It takes no other
 # form (-o <folder> prints its usage text).
 COMPILER_OUTPUT = re.compile(r"^[-/]o(?:utput)?=(.*)$", re.I | re.S)
+# A compiler command passes only when both shells and the guard read each of its words alike: a word without quotes and
+# special characters, or one with its whole text or its option's value in quotes. Everything else (a list, --%, a comma, "x"y,
+# which PowerShell splits, -o=.\x too) is refused, not worked out. After it: 2>&1 and >/dev/null as words of their own.
+COMPILER_WORD = re.compile(r"(?![@\u2013-\u2015]|--%$|\S*=\.+\\)[^\s\"'`(){}<>,;|&*]+|(?:[-/]\w+=)?(?:\"[^\"]*\"|'[^'\"$]*')")
+SPACED_REDIRECT = re.compile(rf"(\"[^\"]*\"|'[^']*')|(?<=\s)\*?{HARMLESS_REDIRECT.pattern}", re.I)
+# What the shells don't fill in as the guard does: -o=~, %NAME%, and a variable other than $PWD, $HOME and $env:NAME.
+COMPILER_UNREADABLE = re.compile(r"`|=~|%[^%\\/]+%|\$(?!\{?(?:PWD|HOME|[Ee]nv:\w+)\b)")
+# A folder with its drive (C:\x, C:/x, Git Bash's /c/x, WSL's /mnt/c/x) or a relative one; not \x, C:x or a network folder.
+COMPILER_FOLDER = re.compile(r"[A-Za-z]:[\\/]|/(?:mnt/)?[A-Za-z](?:/|$)|(?![\\/\s]|[A-Za-z]:)")
 
 
-def compiler_reason(args, cwd, roots):
-    """Why a PapyrusCompiler command could write into a guarded place (or None). Its scripts and -i folders are only read."""
-    folders = [m.group(1) for m in map(COMPILER_OUTPUT.match, args) if m]
-    if not folders or not all(f.strip() for f in folders):
+def compiler_reason(part, here, folders, roots):
+    """Why a PapyrusCompiler command could write into a guarded place (or None). Its scripts and -i folders are only read.
+    `folders` are all the folders the command enters: when a cd fails, a relative output folder starts in another one."""
+    text = SPACED_REDIRECT.sub(lambda m: m.group(1) or " ", part)
+    raw = [m.group() for m in WORD.finditer(text)]
+    raw = raw[:next((i for i, w in enumerate(raw) if w.startswith("#")), len(raw))]   # the rest is a comment
+    for w in raw:
+        if not COMPILER_WORD.fullmatch(w):
+            return (f"the guard can't be sure how the shell reads `{cfg.one_line(w, 80)}`; write each option as one word with "
+                    'its path in double quotes, such as -o="C:\\Mods\\MyMod\\Scripts"')
+    ws = [w for word in raw for w in words(word)]
+    if not re.search(r"(?:^|[\\/])PapyrusCompiler(?:\.exe)?$", "".join(ws[:1]), re.I):
+        return ("only the Creation Kit's PapyrusCompiler.exe may read there, as the first word of its command, not a script "
+                "of that name or a program that starts it")
+    for w in ws:
+        if COMPILER_UNREADABLE.search(w) or "$" in cfg.expand(w, here):
+            return (f"it has a variable, a ~ or a backtick that the guard can't fill in (`{cfg.one_line(w, 80)}`); write the "
+                    "path out")
+    outputs = [m.group(1) for m in map(COMPILER_OUTPUT.match, ws) if m]
+    if not outputs or not all(o.strip() for o in outputs):
         return ("it has no -o=<folder>, so the compiler writes into its working folder or where its .ppj project file "
                 "says; add -o=<a folder outside the guarded folders>")
-    if any(cfg.path_reason(f, cwd, roots) for f in folders):
-        return "the compiler's output folder is in a guarded folder"
+    for o in outputs:
+        if not COMPILER_FOLDER.match(cfg.expand(o, here)):
+            return f"its output folder `{cfg.one_line(o, 200)}` doesn't start with a drive letter; write it as C:\\... in full"
+        if any(word_reasons(o, folder, roots) for folder in folders):
+            return (f"its output folder `{cfg.one_line(o, 200)}` is inside a guarded folder or contains one; give -o= a folder "
+                    "that does neither")
     return None
 
 
@@ -505,8 +536,8 @@ def shell_view(command, tool):
     return "".join(out)
 
 
-def part_is_read_only(part, cwd, roots):
-    """Return None when the part only reads, else the reason it doesn't."""
+def part_is_read_only(part, cwd, folders, roots):
+    """Return None when the part only reads, else the reason it doesn't. `folders` are all the folders the command enters."""
     if has_redirect(part):
         return "it redirects output into a file"
     m = WRITERS_PS.search(part)
@@ -532,8 +563,8 @@ def part_is_read_only(part, cwd, roots):
             if LESS_ENV.match(w) or any(writes_with_option("less", o) for o in less_options):
                 return f"its {w.split('=', 1)[0]} setting makes less run a program or write a file"
         return None
-    if name == "papyruscompiler":
-        return compiler_reason(args, cwd, roots)
+    if name == "papyruscompiler":   # the Creation Kit's; it writes only into its output folder
+        return compiler_reason(part, cwd, folders, roots)
     if name in READ_ONLY_TOOLS:
         modes = READ_ONLY_TOOLS[name]
         first = next((a for a in args if not a.startswith("-") or a in ("--version", "--help", "-h")), "")
@@ -899,7 +930,7 @@ def _check_shell_once(command, cwd, roots, damaged):
         refuse(f"refused a command that {what} and runs a command inside it ($(...), backticks or <(...)), "
                "which the guard can't check.", advice)
     for part, here, _ in walked:
-        why = part_is_read_only(part, here, roots)
+        why = part_is_read_only(part, here, folders, roots)
         if why:
             refuse(f"refused a command that {what}: in the part `{cfg.one_line(part, 300)}`, {why}.", advice)
     # Inside a guarded folder, a tool's default output lands there too, so only the plain commands pass,

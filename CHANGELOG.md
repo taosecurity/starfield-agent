@@ -22,10 +22,12 @@ This PowerShell command compiles a mod's script. It reads the game's script sour
 
 The guard checks where the compiler writes, not which guarded folder it reads. That covers the game's `Data` folder and a folder that your settings guard.
 
-- **A compiler command passes when its output folder is outside the guarded folders.** Name the folder with `-o=<folder>` or `-output=<folder>`. `/` works in place of `-`, and the letters can be upper or lower case.
-- **An output folder in a guarded folder is refused.** One such folder is enough when the command names two.
+- **A plainly written compiler command passes when its output folder is outside the guarded folders.** Name the folder with `-o=<folder>` or `-output=<folder>`. `/` works in place of `-`, and the letters can be upper or lower case.
+- **The command must be written plainly.** The compiler is its first word, and PowerShell's `&` may stand before it. Write the output folder with its drive letter and without variables. Put a path with spaces in quotes. The guard refuses a form that it can't read for sure, and its message gives the reason.
+- **An output folder in a guarded folder is refused.** So is one that holds a guarded folder, such as the game's own folder. One such folder is enough when the command names two.
 - **A command with no output folder is refused.** The compiler then writes into its working folder or where its `.ppj` project file says. The guard doesn't read that file. The compiler takes no `-o <folder>` with a space, so the guard refuses that form too.
 - **The compiler run from inside a guarded folder is refused.**
+- **A script named like the compiler is refused.** `PapyrusCompiler.py` is one example. So is a command that starts the compiler through another word, such as `python` or a setting like `X=1`.
 - **The rest of the command must pass too.** A redirection into any file is refused, and so is a second command that changes files.
 - **A program that isn't on the guard's list still can't read the script sources.** A script of your own is one example.
 

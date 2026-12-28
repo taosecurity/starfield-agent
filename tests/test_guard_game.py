@@ -1976,7 +1976,7 @@ class Release045PapyrusCompiler(GuardCase):
         for out in (f'-o="{STEAM_DATA}\\Scripts"', f'"-output={STEAM_DATA}\\Scripts"', f'/O="{STEAM_DATA}"',
                     r"-o=D:\MO2\overwrite\Scripts", r"-output=D:\MO2\overwrite", r"-o=C:\Mods -o=D:\MO2\overwrite"):
             with self.subTest(out):
-                self.assertIn("output folder is in a guarded folder", self.refused("PowerShell", self.bash(self.REPORTED.replace("{out}", out))))
+                self.assertIn("is inside a guarded folder or contains one", self.refused("PowerShell", self.bash(self.REPORTED.replace("{out}", out))))
         self.refused("PowerShell", self.bash(self.REPORTED.replace("{out}", r"-o=Data\Scripts")), cwd=GAME_ROOT)
 
     def test_output_folder_must_be_named(self):
@@ -1994,6 +1994,74 @@ class Release045PapyrusCompiler(GuardCase):
             with self.subTest(command):
                 self.refused("PowerShell", self.bash(command))
         self.refused("PowerShell", self.bash(reported), cwd=self.SOURCE)
+
+
+class Release045ReviewRound1(GuardCase):
+    """0.4.5, review round 1: only a compiler command that the shells and the guard read alike passes. The commands are the
+    reviewers' own; 0.4.4 refused each of them."""
+
+    G, S = GAME_ROOT, STEAM_DATA + r"\Scripts\Source"
+    E = f'& "{G}\\Tools\\Papyrus Compiler\\PapyrusCompiler.exe"'
+    BS = "/c" + S[2:].replace("\\", "/")
+    BE = f'"/c{G[2:]}/Tools/Papyrus Compiler/PapyrusCompiler.exe"'.replace("\\", "/")
+    C, OUT = f'{E} X.psc -i="{S}"', r"-o=C:\Mods\Out"
+
+    def setUp(self):
+        super().setUp()
+        self.env["SFMOD_EXTRA_GUARDED"] = r"D:\MO2\overwrite"
+
+    def refused_with(self, reason, *commands, tool="PowerShell", cwd=r"D:\Proj"):
+        for command in commands:
+            with self.subTest(command):
+                self.assertIn(reason, self.refused(tool, self.bash(command), cwd))
+
+    def test_plain_forms_allowed(self):
+        for command in (f"{self.C} {self.OUT}", f'{self.C} "{self.OUT}"', f'{self.C} -output="C:\\My Mods\\[SF] Out"', f"{self.C} /OUTPUT=C:/Mods/v1.2/Out",
+                        f'{self.C} {self.OUT} 2>&1 | Select-String error', f"{self.C} {self.OUT} *>&1", f"{self.C} {self.OUT} 2>$null", f"{self.C} -o='C:\\My Mods'",
+                        f'{self.C} -o="$PWD\\Scripts"', f"{self.C} -o=Scripts # compile", f'{self.C} {self.OUT}; Write-Output "exit $LASTEXITCODE"',
+                        f'cd "{self.G}\\Tools\\Papyrus Compiler"; .\\PapyrusCompiler.exe C:\\Mods\\Q.psc -i="{self.S}" {self.OUT}'):
+            with self.subTest(command):
+                self.allowed("PowerShell", self.bash(command))
+        for command in (f'{self.BE} X.psc -i="src;{self.BS}" -o=/c/Mods/Out', f'{self.BE} \\\n  X.psc \\\n  -i="src;{self.BS}" \\\n  -o=./out',
+                        f'cd /c/Mods/M && {self.BE} X.psc -i="{self.BS}" -output="/c/My Mods/Out" 2>/dev/null', f'PapyrusCompiler X.psc -i="{self.BS}" -o=out'):
+            with self.subTest(command):
+                self.allowed("Bash", self.bash(command))
+
+    def test_output_folder_in_a_comment_refused(self):
+        ppj = f'{self.E} C:\\Mods\\A.ppj -i="{self.S}"'
+        self.refused_with("it has no -o=<folder>", f"{ppj} # -o=C:\\Mods\\Out", f'{ppj} # -o="C:\\Mods\\Out"')
+        self.refused_with("it has no -o=<folder>", f'{self.BE} C:/Mods/X.ppj -i="{self.BS}" # -o=C:/Mods/Out', tool="Bash")
+
+    def test_words_the_guard_reads_differently_refused(self):
+        """A list, --%, an attached redirection, a comma, and quotes in the middle of a word."""
+        self.refused_with("the guard can't be sure how the shell reads", f"{self.C} -o=D:\\MO2\\overwrite>$null",
+                          f'{self.E} @("Q.psc", "-i={self.S}", "-o=D:\\MO2\\overwrite")', f'{self.E} @("Q.psc", "-o=D:\\MO2\\overwrite", "-i={self.S}")',
+                          f"{self.C} {self.OUT} --% -i='x -o=D:\\MO2\\overwrite\\Scripts' -i=C:\\Mods\\Source",
+                          f"{self.C} {self.OUT} -f=flags.flg,-o=D:\\MO2\\overwrite", f"{self.C} {self.OUT} -f='x\" -o=D:\\MO2\\overwrite -i=\"y'",
+                          f'{self.C} {self.OUT} "x"-o=D:\\MO2\\overwrite', f"{self.C} -o=.\\Out")
+        self.refused_with("the guard can't be sure how the shell reads", f'{self.BE} /c/Mods/A.ppj -i="{self.BS}" < -o=/c/Mods/Out', tool="Bash")
+
+    def test_script_named_like_the_compiler_refused(self):
+        rest = f'-i="{self.S}" {self.OUT}'
+        self.refused_with("only the Creation Kit's PapyrusCompiler.exe", f"python -I C:\\Mods\\papyruscompiler.py {rest}", f".\\PapyrusCompiler.ps1 {rest}",
+                          f".\\PapyrusCompiler.bat {rest}", f".\\PapyrusCompiler.cmd {rest}", f"python -m papyruscompiler {rest}", f"python PapyrusCompiler {rest}")
+
+    def test_output_folder_in_a_variable_refused(self):
+        self.refused_with("it has a variable, a ~ or a backtick", f"{self.C} -o=$sfdir\\Data\\Scripts", f'Get-Item "{STEAM_DATA}\\Scripts" -OutVariable d; {self.C} -o=$d',
+                          f"{self.C} -o=%NOSUCH%\\Out", f"{self.C} -o=~\\Out", f'{self.C} -o="$TEMP\\Out"')
+        self.refused_with("it has a variable, a ~ or a backtick", f'cd "{self.BS}/.." && cd /c/Mods && {self.BE} Q.psc -i="{self.BS}" -o="$OLDPWD"', tool="Bash")
+
+    def test_output_folder_without_its_drive_refused(self):
+        self.refused_with("doesn't start with a drive letter", f"{self.C} -o=\\MO2\\overwrite\\Scripts", f"{self.C} -o=/MO2/overwrite", f"{self.C} -o=D:overwrite",
+                          f"{self.C} -o=\\\\localhost\\Mods\\Out", f'{self.C} -o=" \\MO2\\overwrite"')
+
+    def test_output_folder_that_holds_a_guarded_folder_refused(self):
+        self.refused_with("is inside a guarded folder or contains one", f'{self.E} Data:X -i="{self.S}" -o="{self.G}"', f"{self.C} -o=D:\\MO2")
+
+    def test_relative_output_folder_checked_in_every_folder_the_command_enters(self):
+        """The guard can't know whether a cd worked."""
+        self.refused_with("is inside a guarded folder or contains one", f'cd "{self.BS}" || cd /c/Mods; {self.BE} X.psc -i="{self.BS}" -o=out',
+                          f'cd "/c{self.G[2:]}" || cd /c/Mods; {self.BE} X.psc -i="{self.BS}" -o=Data/Scripts'.replace("\\", "/"), tool="Bash")
 
 
 class Release044Limits(GuardCase):

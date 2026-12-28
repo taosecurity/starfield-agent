@@ -64,6 +64,7 @@ READ_ONLY_TOOLS = {
     "papyrus-log-check": None,
     "sf-test-plan": {"logs", "check", "compare-builds", "check-build", "--version", "--help", "-h"},
     "sf-log-collector": {"zip", "--version", "--help", "-h"},
+    "papyruscompiler": None,   # the Creation Kit's; it writes only into its output folder (compiler_reason)
 }
 # Options whose value is where a command writes. A read-only command may read a guarded path, never write to one.
 OUTPUT_OPTIONS = {"--out", "-o", "--output", "--log", "--report", "--reports", "--state", "--dest", "--to", "--save",
@@ -360,6 +361,22 @@ def in_game_install(folder):
     return False
 
 
+# The Papyrus compiler's output option: -o=<folder> or -output=<folder>, in either case and with - or /. It takes no other
+# form (-o <folder> prints its usage text).
+COMPILER_OUTPUT = re.compile(r"^[-/]o(?:utput)?=(.*)$", re.I | re.S)
+
+
+def compiler_reason(args, cwd, roots):
+    """Why a PapyrusCompiler command could write into a guarded place (or None). Its scripts and -i folders are only read."""
+    folders = [m.group(1) for m in map(COMPILER_OUTPUT.match, args) if m]
+    if not folders or not all(f.strip() for f in folders):
+        return ("it has no -o=<folder>, so the compiler writes into its working folder or where its .ppj project file "
+                "says; add -o=<a folder outside the guarded folders>")
+    if any(cfg.path_reason(f, cwd, roots) for f in folders):
+        return "the compiler's output folder is in a guarded folder"
+    return None
+
+
 # What stands before a backtick that starts an assignment's value in Bash: out=` or out="`.
 ASSIGNS = re.compile(r"(?:^|[\s;&|(){}])[A-Za-z_]\w*=(\"?)$")
 # The start of a text over several lines, where quotes are plain characters: Bash's here-document (<<EOF, <<-'EOF') and
@@ -515,6 +532,8 @@ def part_is_read_only(part, cwd, roots):
             if LESS_ENV.match(w) or any(writes_with_option("less", o) for o in less_options):
                 return f"its {w.split('=', 1)[0]} setting makes less run a program or write a file"
         return None
+    if name == "papyruscompiler":
+        return compiler_reason(args, cwd, roots)
     if name in READ_ONLY_TOOLS:
         modes = READ_ONLY_TOOLS[name]
         first = next((a for a in args if not a.startswith("-") or a in ("--version", "--help", "-h")), "")
